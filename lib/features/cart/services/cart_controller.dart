@@ -55,10 +55,21 @@ class CartController {
     );
   }
 
+  int _totalQuantityForProduct(int productId) => items.value
+      .where((e) => e.product.productId == productId)
+      .fold<int>(0, (sum, e) => sum + e.quantity);
+
   String? addItem(Product product, {String? size, int quantity = 1}) {
     if (!product.isInStock) {
       return 'Sản phẩm "${product.productName}" hiện đã hết hàng.';
     }
+    if (quantity <= 0) return null;
+
+    final currentTotal = _totalQuantityForProduct(product.productId);
+    if (currentTotal + quantity > product.stock) {
+      return 'Số lượng tối đa còn lại trong kho là ${product.stock}.';
+    }
+
     final chosenSize =
         size ?? (product.sizes.isNotEmpty ? product.sizes.first : 'L');
     final current = List<CartItem>.from(items.value);
@@ -67,15 +78,12 @@ class CartController {
     );
 
     if (idx != -1) {
-      final newQty = current[idx].quantity + quantity;
-      if (newQty > product.stock) {
-        return 'Số lượng tối đa còn lại trong kho là ${product.stock}.';
-      }
-      current[idx] = current[idx].copyWith(quantity: newQty);
+      current[idx] = current[idx].copyWith(
+        quantity: current[idx].quantity + quantity,
+      );
     } else {
-      final safeQty = quantity > product.stock ? product.stock : quantity;
       current.add(
-        CartItem(product: product, size: chosenSize, quantity: safeQty),
+        CartItem(product: product, size: chosenSize, quantity: quantity),
       );
     }
     items.value = current;
@@ -91,7 +99,9 @@ class CartController {
     final newQty = item.quantity + delta;
     if (newQty <= 0) {
       current.removeAt(index);
-    } else if (newQty > item.product.stock) {
+    } else if (delta > 0 &&
+        _totalQuantityForProduct(item.product.productId) + delta >
+            item.product.stock) {
       return 'Kho chỉ còn ${item.product.stock} sản phẩm.';
     } else {
       current[index] = item.copyWith(quantity: newQty);

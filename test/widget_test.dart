@@ -47,6 +47,30 @@ void main() {
     expect(cart.addItem(product, size: 'M', quantity: 10), isNotNull);
   });
 
+  test('CartController kiểm tra tồn kho gộp chung giữa nhiều size', () {
+    SharedPreferences.setMockInitialValues({});
+    final cart = CartController.instance;
+    cart.clear();
+
+    const product = Product(
+      productId: 99,
+      productName: 'SMN 099 Áo Khoác Test',
+      price: 550000,
+      stock: 5,
+      image: 'assets/images/products/smn_01.jpg',
+      categoryId: 6,
+    );
+
+    expect(cart.addItem(product, size: 'M', quantity: 3), isNull);
+    expect(cart.addItem(product, size: 'L', quantity: 2), isNull);
+    expect(cart.totalCount, 5);
+
+    // Vượt tổng tồn kho 5 khi cộng gộp các size
+    expect(cart.addItem(product, size: 'XL', quantity: 1), isNotNull);
+    expect(cart.updateQuantity(0, 1), isNotNull);
+    expect(cart.totalCount, 5);
+  });
+
   test('OrderModel.groupFromViewRows gom nhóm chi tiết đơn hàng đúng', () {
     final rows = [
       {

@@ -357,7 +357,7 @@ class _SimmenBottomBar extends StatelessWidget {
             builder: (context, favIds, _) {
               return ValueListenableBuilder<List<CartItem>>(
                 valueListenable: CartController.instance.items,
-                builder: (context, _, _) {
+                builder: (context, _, __) {
                   final cartCount = CartController.instance.totalCount;
                   final favCount = favIds.length;
                   return Row(

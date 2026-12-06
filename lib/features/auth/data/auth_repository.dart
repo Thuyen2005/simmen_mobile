@@ -8,16 +8,23 @@ import 'package:simmen_mobile/features/auth/services/auth_session.dart';
 class AuthRepository {
   AuthRepository._();
 
+  static String _quoteFilter(String value) {
+    final escaped = value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+    return '"$escaped"';
+  }
+
   static Future<ApiResult<UserModel>> login({
     required String identifier,
     required String password,
   }) async {
     try {
       final cleanId = identifier.trim();
+      final quotedId = _quoteFilter(cleanId);
       final res = await DioClient.dio.get(
         '/users',
         queryParameters: {
-          'or': '(username.eq.$cleanId,email.eq.$cleanId,phone.eq.$cleanId)',
+          'or':
+              '(username.eq.$quotedId,email.eq.$quotedId,phone.eq.$quotedId)',
           'select': '*',
           'limit': 1,
         },
@@ -75,7 +82,8 @@ class AuthRepository {
       final checkRes = await DioClient.dio.get(
         '/users',
         queryParameters: {
-          'or': '(username.eq.$cleanUser,email.eq.$cleanEmail)',
+          'or':
+              '(username.eq.${_quoteFilter(cleanUser)},email.eq.${_quoteFilter(cleanEmail)})',
           'select': 'user_id,username,email',
         },
       );
@@ -174,10 +182,12 @@ class AuthRepository {
   }) async {
     try {
       final cleanId = identifier.trim();
+      final quotedId = _quoteFilter(cleanId);
       final findRes = await DioClient.dio.get(
         '/users',
         queryParameters: {
-          'or': '(username.eq.$cleanId,email.eq.$cleanId,phone.eq.$cleanId)',
+          'or':
+              '(username.eq.$quotedId,email.eq.$quotedId,phone.eq.$quotedId)',
           'select': 'user_id',
           'limit': 1,
         },

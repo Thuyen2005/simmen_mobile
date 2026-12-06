@@ -42,6 +42,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   List<Product> _rawProducts = [];
   List<Product> _visibleProducts = [];
   bool _isLoading = true;
+  String? _errorMessage;
 
   int? _categoryId;
   String? _groupType;
@@ -90,6 +91,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final categories = await catFuture;
     final products = await prodFuture;
     if (!mounted) return;
+    _errorMessage = CatalogRepository.lastError;
     _categories = categories;
     _rawProducts = products;
     _applyLocalFilters();
@@ -406,7 +408,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
         Expanded(
           child: _isLoading
               ? const ProductGridSkeleton(itemCount: 6)
-              : _visibleProducts.isEmpty
+              : _visibleProducts.isEmpty && _errorMessage != null
+                  ? EmptyState(
+                      icon: AppIcons.info,
+                      title: 'Không thể kết nối máy chủ',
+                      subtitle: _errorMessage,
+                      actionLabel: 'THỬ LẠI',
+                      onAction: () => _loadData(forceRefresh: true),
+                    )
+                  : _visibleProducts.isEmpty
                   ? EmptyState(
                       icon: AppIcons.hanger,
                       title: 'Không có sản phẩm khớp bộ lọc',

@@ -5,6 +5,7 @@ import 'package:simmen_mobile/core/navigation/app_page_route.dart';
 import 'package:simmen_mobile/core/theme/app_typography.dart';
 import 'package:simmen_mobile/core/utils/formatters.dart';
 import 'package:simmen_mobile/core/widgets/app_image.dart';
+import 'package:simmen_mobile/core/widgets/empty_state.dart';
 import 'package:simmen_mobile/core/widgets/section_header.dart';
 import 'package:simmen_mobile/core/widgets/shimmer_box.dart';
 import 'package:simmen_mobile/features/catalog/data/catalog_repository.dart';
@@ -33,6 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Product> _allProducts = [];
   List<Product> _curatedProducts = [];
   bool _isLoading = true;
+  String? _errorMessage;
   String _activeTab = 'ALL'; // ALL, TOPS, BOTTOMS, NEW, SALE
 
   @override
@@ -61,6 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final categories = await catFuture;
     final products = await prodFuture;
     if (!mounted) return;
+    _errorMessage = CatalogRepository.lastError;
     _categories = categories;
     _allProducts = products;
     _applyTab(_activeTab);
@@ -186,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         itemCount: newArrivals.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
                         itemBuilder: (context, index) {
                           final p = newArrivals[index];
                           final tag = 'home_new_${p.productId}';
@@ -276,6 +279,19 @@ class _HomeScreenState extends State<HomeScreen> {
           if (_isLoading)
             const SliverToBoxAdapter(
               child: ProductGridSkeleton(itemCount: 4, shrinkWrap: true),
+            )
+          else if (_allProducts.isEmpty && _errorMessage != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: EmptyState(
+                  icon: AppIcons.info,
+                  title: 'Không thể kết nối máy chủ',
+                  subtitle: _errorMessage,
+                  actionLabel: 'THỬ LẠI',
+                  onAction: () => _loadHomeData(forceRefresh: true),
+                ),
+              ),
             )
           else ...[
             SliverPadding(

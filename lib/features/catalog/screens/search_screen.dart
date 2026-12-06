@@ -219,7 +219,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   : ListView.separated(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       itemCount: _results.length,
-                      separatorBuilder: (_, _) => const Divider(height: 22),
+                      separatorBuilder: (_, __) => const Divider(height: 22),
                       itemBuilder: (context, index) {
                         final p = _results[index];
                         final discount = p.discountPercent;

@@ -23,6 +23,7 @@ class OrderHistoryScreen extends StatefulWidget {
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   List<OrderModel> _orders = [];
   bool _isLoading = true;
+  String? _errorMessage;
   int? _statusFilter;
 
   @override
@@ -42,6 +43,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     if (!mounted) return;
     setState(() {
       _orders = list;
+      _errorMessage = OrderRepository.lastError;
       _isLoading = false;
     });
   }
@@ -124,7 +126,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 ? const Center(
                     child: CircularProgressIndicator(color: AppColors.ink),
                   )
-                : filtered.isEmpty
+                : filtered.isEmpty && _errorMessage != null
+                    ? EmptyState(
+                        icon: AppIcons.info,
+                        title: 'Không thể tải đơn hàng',
+                        subtitle: _errorMessage,
+                        actionLabel: 'THỬ LẠI',
+                        onAction: _loadOrders,
+                      )
+                    : filtered.isEmpty
                     ? const EmptyState(
                         icon: AppIcons.orders,
                         title: 'Chưa có đơn hàng nào',
@@ -134,7 +144,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                         onRefresh: _loadOrders,
                         child: ListView.separated(
                           itemCount: filtered.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          separatorBuilder: (_, __) => const Divider(height: 1),
                           itemBuilder: (context, index) {
                             final order = filtered[index];
                             final firstItem = order.items.isNotEmpty

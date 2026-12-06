@@ -168,7 +168,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               const SizedBox(width: 8),
               ValueListenableBuilder(
                 valueListenable: CartController.instance.items,
-                builder: (context, _, _) {
+                builder: (context, _, __) {
                   final count = CartController.instance.totalCount;
                   return Padding(
                     padding: const EdgeInsets.only(top: 8, bottom: 8, right: 12),
@@ -484,7 +484,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: _relatedProducts.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
                         itemBuilder: (context, index) {
                           final rel = _relatedProducts[index];
                           return GestureDetector(

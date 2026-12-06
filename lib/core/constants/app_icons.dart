@@ -22,8 +22,8 @@ class AppIcons {
   // Bottom Navigation (thin outline vs weighted active / filled)
   static const IconData home = LucideIcons300.house;
   static const IconData homeActive = LucideIcons500.house;
-  static const IconData catalog = LucideIcons300.layoutGrid;
-  static const IconData catalogActive = LucideIcons500.layoutGrid;
+  static const IconData catalog = LucideIcons300.shirt;
+  static const IconData catalogActive = LucideIcons500.shirt;
   static const IconData heart = LucideIcons300.heart;
   static const IconData heartActive = CupertinoIcons.heart_fill;
   static const IconData bag = LucideIcons300.shoppingBag;

@@ -156,7 +156,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: _order.items.length,
-                    separatorBuilder: (_, _) => const Divider(height: 22),
+                    separatorBuilder: (_, __) => const Divider(height: 22),
                     itemBuilder: (context, index) {
                       final item = _order.items[index];
                       return Row(

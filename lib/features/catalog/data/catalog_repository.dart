@@ -8,6 +8,7 @@ class CatalogRepository {
 
   static List<Category>? _cachedCategories;
   static List<Product>? _cachedAllProducts;
+  static String? lastError;
 
   /// Xóa cache khi có thay đổi tồn kho (đặt/hủy đơn hoặc người dùng kéo làm mới)
   static void invalidateProductsCache() {
@@ -61,13 +62,14 @@ class CatalogRepository {
       return _cachedAllProducts!;
     }
 
+    lastError = null;
     try {
       final Map<String, dynamic> params = {
         'active': 'eq.true',
         'order': 'created_at.desc,product_id.asc',
       };
 
-      if (groupType != null && groupType.isNotEmpty) {
+      if (groupType != null && groupType.isEmpty == false) {
         params['select'] = '*,categories!inner(group_type)';
         params['categories.group_type'] = 'eq.$groupType';
       } else {
@@ -97,8 +99,10 @@ class CatalogRepository {
         }
         return list;
       }
+      lastError = 'Không thể tải danh sách sản phẩm.';
       return isUnfiltered ? (_cachedAllProducts ?? []) : [];
-    } catch (_) {
+    } catch (e) {
+      lastError = DioClient.extractError(e);
       return isUnfiltered ? (_cachedAllProducts ?? []) : [];
     }
   }

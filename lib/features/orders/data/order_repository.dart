@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:simmen_mobile/core/network/dio_client.dart';
+import 'package:simmen_mobile/features/catalog/data/catalog_repository.dart';
 import 'package:simmen_mobile/features/orders/models/order_model.dart';
 
 /// Repository phụ trách Đặt hàng, Lịch sử đơn hàng và Hủy đơn (qua RPC Transaction)
@@ -8,6 +9,7 @@ class OrderRepository {
 
   /// Bộ đếm giúp màn hình Trang chủ & Hồ sơ tự động làm mới khi có thay đổi đơn hàng
   static final ValueNotifier<int> ordersRevision = ValueNotifier<int>(0);
+  static String? lastError;
 
   static Future<ApiResult<int>> createOrder({
     required int userId,
@@ -34,6 +36,7 @@ class OrderRepository {
       if ((res.statusCode == 200 || res.statusCode == 201) &&
           res.data is Map<String, dynamic>) {
         final orderId = (res.data['order_id'] as num?)?.toInt() ?? 0;
+        CatalogRepository.invalidateProductsCache();
         ordersRevision.value++;
         return ApiResult(
           success: true,
@@ -51,6 +54,7 @@ class OrderRepository {
   }
 
   static Future<List<OrderModel>> getMyOrders(int userId) async {
+    lastError = null;
     try {
       final res = await DioClient.dio.get(
         '/view_order_details',
@@ -62,8 +66,10 @@ class OrderRepository {
       if (res.statusCode == 200 && res.data is List) {
         return OrderModel.groupFromViewRows(res.data as List);
       }
+      lastError = 'Không thể tải danh sách đơn hàng.';
       return [];
-    } catch (_) {
+    } catch (e) {
+      lastError = DioClient.extractError(e);
       return [];
     }
   }
@@ -81,6 +87,7 @@ class OrderRepository {
         },
       );
       if (res.statusCode == 200) {
+        CatalogRepository.invalidateProductsCache();
         ordersRevision.value++;
         return const ApiResult(
           success: true,
