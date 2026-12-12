@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:simmen_mobile/core/config/supabase_config.dart';
 import 'package:simmen_mobile/core/utils/formatters.dart';
 import 'package:simmen_mobile/core/widgets/simmen_logo.dart';
 import 'package:simmen_mobile/features/cart/services/cart_controller.dart';
@@ -24,12 +25,12 @@ void main() {
     final cart = CartController.instance;
     cart.clear();
 
-    const product = Product(
+    final product = Product(
       productId: 1,
       productName: 'SMN 001 Áo Polo Pique Đen Cổ Điển',
       price: 399000,
       stock: 5,
-      image: 'assets/images/products/smn_01.jpg',
+      image: SupabaseConfig.productImageUrl('smn_01.jpg'),
       categoryId: 1,
     );
 
@@ -52,12 +53,12 @@ void main() {
     final cart = CartController.instance;
     cart.clear();
 
-    const product = Product(
+    final product = Product(
       productId: 99,
       productName: 'SMN 099 Áo Khoác Test',
       price: 550000,
       stock: 5,
-      image: 'assets/images/products/smn_01.jpg',
+      image: SupabaseConfig.productImageUrl('smn_01.jpg'),
       categoryId: 6,
     );
 
@@ -87,7 +88,7 @@ void main() {
         'detail_id': 1,
         'product_id': 1,
         'product_name': 'SMN 001 Áo Polo Pique Đen Cổ Điển',
-        'image': 'assets/images/products/smn_01.jpg',
+        'image': SupabaseConfig.productImageUrl('smn_01.jpg'),
         'size': 'L',
         'quantity': 2,
         'unit_price': 399000,
@@ -107,7 +108,7 @@ void main() {
         'detail_id': 2,
         'product_id': 13,
         'product_name': 'SMN 013 Quần Tây Nam Sidetab Đen Tuyền',
-        'image': 'assets/images/products/smn_19.jpg',
+        'image': SupabaseConfig.productImageUrl('smn_19.jpg'),
         'size': 'L',
         'quantity': 1,
         'unit_price': 499000,
@@ -170,5 +171,12 @@ void main() {
     await wishlist.init();
     expect(wishlist.isFavorite(5), isTrue);
     expect(wishlist.isFavorite(1), isFalse);
+  });
+
+  test('SupabaseConfig.productImageUrl trả về đúng đường dẫn Supabase Storage', () {
+    expect(
+      SupabaseConfig.productImageUrl('smn_01.jpg'),
+      'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_01.jpg',
+    );
   });
 }

@@ -21,10 +21,10 @@
 ```text
 lib/
 ├── core/
-│   ├── config/        # Cấu hình endpoint & publishable key Supabase
+│   ├── config/        # Cấu hình Supabase REST API & Storage bucket ('products')
 │   ├── constants/     # Bảng màu, khoảng cách, bộ icon Lucide (AppIcons), thông tin thương hiệu
 │   ├── navigation/    # Hiệu ứng chuyển trang thống nhất (AppPageRoute)
-│   ├── network/       # DioClient & xử lý lỗi mạng (ApiResult)
+│   ├── network/       # DioClient, StorageService (upload/xoá ảnh) & ApiResult
 │   ├── theme/         # AppTheme (Be Vietnam Pro) & AppTypography (tabularFigures)
 │   ├── utils/         # Định dạng VNĐ/ngày/MD5 & Validators form
 │   └── widgets/       # Logo SimmenMark/SimmenLogo, AppImage, EmptyState, SectionHeader, Shimmer
@@ -49,6 +49,9 @@ lib/
 - **PostgreSQL RPC Transaction**:
   - `create_order(...)`: Kiểm tra tồn kho, tạo đơn hàng, chi tiết đơn và trừ tồn kho nguyên tử.
   - `cancel_order(...)`: Huỷ đơn ở trạng thái `Đơn mới` và tự động hoàn trả số lượng về kho.
+- **Supabase Storage (Bucket `products`)**:
+  - Toàn bộ 36 ảnh sản phẩm (`smn_01.jpg`–`smn_36.jpg`) được lưu trên Supabase Storage và phân phối qua Public URL kết hợp `CachedNetworkImage` (`AppImage`, fallback an toàn về `assets/images/products/default.jpg`).
+  - Tích hợp sẵn [StorageService](lib/core/network/storage_service.dart) (`uploadProductImage` / `deleteProductImage`) để mở rộng quản trị sản phẩm.
 
 ---
 

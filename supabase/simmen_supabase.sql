@@ -142,55 +142,55 @@ INSERT INTO public.categories (category_id, category_name, description, group_ty
 (5, 'Quần Jeans & Kaki', 'Quần jeans denim và quần kaki co giãn bền màu, trẻ trung', 'BOTTOMS'),
 (6, 'Áo Khoác & Blazer', 'Áo khoác nam và blazer thiết kế tối giản sang trọng', 'TOPS');
 
--- 3.2. 36 Sản phẩm (6 sản phẩm / 1 danh mục - ảnh thực tế smn_01..smn_36)
+-- 3.2. 36 Sản phẩm (6 sản phẩm / 1 danh mục - ảnh thực tế lưu trên Supabase Storage)
 INSERT INTO public.products (product_id, product_name, price, original_price, stock, size_list, image, description, category_id, is_clearance, is_new_arrival, active, created_at) VALUES
 -- Danh mục 1: Áo Polo Nam
-(1, 'SMN 001 Áo Polo Pique Đen Cổ Điển', 399000, 490000, 35, 'M,L,XL,XXL', 'assets/images/products/smn_01.jpg', 'Vải cotton cá sấu Pique 230gsm thoáng khí, cổ dệt bo đứng form, đường may tỉ mỉ chuẩn form nam giới Việt.', 1, FALSE, TRUE, TRUE, NOW() - INTERVAL '36 days'),
-(2, 'SMN 002 Áo Polo Trắng Slimfit Cổ Dệt', 419000, 520000, 28, 'M,L,XL,XXL', 'assets/images/products/smn_02.jpg', 'Áo polo trắng tinh giản tôn dáng vai ngực, chất cotton pha spandex co giãn 4 chiều ít nhăn.', 1, FALSE, FALSE, TRUE, NOW() - INTERVAL '35 days'),
-(3, 'SMN 003 Áo Polo Xanh Olive Phối Viền', 349000, 550000, 12, 'M,L,XL', 'assets/images/products/smn_03.jpg', 'Tông xanh olive nam tính với viền cổ tinh tế, thấm hút mồ hôi vượt trội khi mặc cả ngày.', 1, TRUE, FALSE, TRUE, NOW() - INTERVAL '34 days'),
-(4, 'SMN 004 Áo Polo Dệt Kim Kem Studio', 459000, NULL, 24, 'M,L,XL,XXL', 'assets/images/products/smn_04.jpg', 'Chất liệu len dệt kim mịn nhẹ thoáng mát, phong cách Old Money sang trọng dễ phối quần tây.', 1, FALSE, TRUE, TRUE, NOW() - INTERVAL '33 days'),
-(25, 'SMN 025 Áo Polo Kẻ Sọc Đỏ Navy Thể Thao', 389000, 480000, 20, 'M,L,XL,XXL', 'assets/images/products/smn_05.jpg', 'Họa tiết kẻ ngang trẻ trung năng động, sợi cotton dày dặn bền màu sau nhiều lần giặt.', 1, FALSE, FALSE, TRUE, NOW() - INTERVAL '12 days'),
-(26, 'SMN 026 Áo Polo Cotton Cá Sấu 230gsm', 359000, 450000, 40, 'M,L,XL,XXL', 'assets/images/products/smn_06.jpg', 'Phiên bản basic nhiều bảng màu hiện đại, bề mặt vải pique mắt nhỏ mềm mại, không xù lông.', 1, FALSE, TRUE, TRUE, NOW() - INTERVAL '11 days'),
+(1, 'SMN 001 Áo Polo Pique Đen Cổ Điển', 399000, 490000, 35, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_01.jpg', 'Vải cotton cá sấu Pique 230gsm thoáng khí, cổ dệt bo đứng form, đường may tỉ mỉ chuẩn form nam giới Việt.', 1, FALSE, TRUE, TRUE, NOW() - INTERVAL '36 days'),
+(2, 'SMN 002 Áo Polo Trắng Slimfit Cổ Dệt', 419000, 520000, 28, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_02.jpg', 'Áo polo trắng tinh giản tôn dáng vai ngực, chất cotton pha spandex co giãn 4 chiều ít nhăn.', 1, FALSE, FALSE, TRUE, NOW() - INTERVAL '35 days'),
+(3, 'SMN 003 Áo Polo Xanh Olive Phối Viền', 349000, 550000, 12, 'M,L,XL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_03.jpg', 'Tông xanh olive nam tính với viền cổ tinh tế, thấm hút mồ hôi vượt trội khi mặc cả ngày.', 1, TRUE, FALSE, TRUE, NOW() - INTERVAL '34 days'),
+(4, 'SMN 004 Áo Polo Dệt Kim Kem Studio', 459000, NULL, 24, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_04.jpg', 'Chất liệu len dệt kim mịn nhẹ thoáng mát, phong cách Old Money sang trọng dễ phối quần tây.', 1, FALSE, TRUE, TRUE, NOW() - INTERVAL '33 days'),
+(25, 'SMN 025 Áo Polo Kẻ Sọc Đỏ Navy Thể Thao', 389000, 480000, 20, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_05.jpg', 'Họa tiết kẻ ngang trẻ trung năng động, sợi cotton dày dặn bền màu sau nhiều lần giặt.', 1, FALSE, FALSE, TRUE, NOW() - INTERVAL '12 days'),
+(26, 'SMN 026 Áo Polo Cotton Cá Sấu 230gsm', 359000, 450000, 40, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_06.jpg', 'Phiên bản basic nhiều bảng màu hiện đại, bề mặt vải pique mắt nhỏ mềm mại, không xù lông.', 1, FALSE, TRUE, TRUE, NOW() - INTERVAL '11 days'),
 
 -- Danh mục 2: Áo Sơ Mi Nam
-(5, 'SMN 005 Áo Sơ Mi Trắng Oxford Dài Tay', 459000, 590000, 42, 'M,L,XL,XXL', 'assets/images/products/smn_07.jpg', 'Vải Oxford dệt dày vừa phải, hạn chế nhăn nhàu, form regular-fit chuẩn mực công sở và sự kiện.', 2, FALSE, TRUE, TRUE, NOW() - INTERVAL '32 days'),
-(6, 'SMN 006 Áo Sơ Mi Bamboo Xanh Nhạt Công Sở', 479000, NULL, 30, 'M,L,XL,XXL', 'assets/images/products/smn_08.jpg', 'Sợi tre thiên nhiên mát lạnh, kháng khuẩn nhẹ và giữ nếp phẳng phiu suốt 8 tiếng làm việc.', 2, FALSE, FALSE, TRUE, NOW() - INTERVAL '31 days'),
-(7, 'SMN 007 Áo Sơ Mi Lụa Cotton Đỏ Đô & Navy', 429000, 620000, 9, 'M,L,XL,XXL', 'assets/images/products/smn_09.jpg', 'Bề mặt lụa pha cotton bóng nhẹ sang trọng, tông màu trầm nam tính phù hợp tiệc tối.', 2, TRUE, FALSE, TRUE, NOW() - INTERVAL '30 days'),
-(8, 'SMN 008 Áo Sơ Mi Kẻ Sọc Xanh Cổ Đức', 489000, NULL, 22, 'M,L,XL', 'assets/images/products/smn_10.jpg', 'Họa tiết sọc mảnh dọc giúp tôn dáng cao ráo, cổ áo ép keo cứng cáp chuẩn vest.', 2, FALSE, TRUE, TRUE, NOW() - INTERVAL '29 days'),
-(27, 'SMN 027 Áo Sơ Mi Denim Chambray Trẻ Trung', 519000, 650000, 18, 'M,L,XL,XXL', 'assets/images/products/smn_11.jpg', 'Vải chambray nhẹ hơn denim truyền thống, thoáng khí và dễ phối cùng quần kaki hoặc jeans.', 2, FALSE, TRUE, TRUE, NOW() - INTERVAL '10 days'),
-(28, 'SMN 028 Áo Sơ Mi Trắng Poplin Ít Nhăn', 449000, 560000, 33, 'M,L,XL,XXL', 'assets/images/products/smn_12.jpg', 'Chất poplin mịn láng xử lý chống nhăn, form slimfit gọn gàng mặc trong blazer cực chuẩn.', 2, FALSE, FALSE, TRUE, NOW() - INTERVAL '9 days'),
+(5, 'SMN 005 Áo Sơ Mi Trắng Oxford Dài Tay', 459000, 590000, 42, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_07.jpg', 'Vải Oxford dệt dày vừa phải, hạn chế nhăn nhàu, form regular-fit chuẩn mực công sở và sự kiện.', 2, FALSE, TRUE, TRUE, NOW() - INTERVAL '32 days'),
+(6, 'SMN 006 Áo Sơ Mi Bamboo Xanh Nhạt Công Sở', 479000, NULL, 30, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_08.jpg', 'Sợi tre thiên nhiên mát lạnh, kháng khuẩn nhẹ và giữ nếp phẳng phiu suốt 8 tiếng làm việc.', 2, FALSE, FALSE, TRUE, NOW() - INTERVAL '31 days'),
+(7, 'SMN 007 Áo Sơ Mi Lụa Cotton Đỏ Đô & Navy', 429000, 620000, 9, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_09.jpg', 'Bề mặt lụa pha cotton bóng nhẹ sang trọng, tông màu trầm nam tính phù hợp tiệc tối.', 2, TRUE, FALSE, TRUE, NOW() - INTERVAL '30 days'),
+(8, 'SMN 008 Áo Sơ Mi Kẻ Sọc Xanh Cổ Đức', 489000, NULL, 22, 'M,L,XL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_10.jpg', 'Họa tiết sọc mảnh dọc giúp tôn dáng cao ráo, cổ áo ép keo cứng cáp chuẩn vest.', 2, FALSE, TRUE, TRUE, NOW() - INTERVAL '29 days'),
+(27, 'SMN 027 Áo Sơ Mi Denim Chambray Trẻ Trung', 519000, 650000, 18, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_11.jpg', 'Vải chambray nhẹ hơn denim truyền thống, thoáng khí và dễ phối cùng quần kaki hoặc jeans.', 2, FALSE, TRUE, TRUE, NOW() - INTERVAL '10 days'),
+(28, 'SMN 028 Áo Sơ Mi Trắng Poplin Ít Nhăn', 449000, 560000, 33, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_12.jpg', 'Chất poplin mịn láng xử lý chống nhăn, form slimfit gọn gàng mặc trong blazer cực chuẩn.', 2, FALSE, FALSE, TRUE, NOW() - INTERVAL '9 days'),
 
 -- Danh mục 3: Áo Thun Nam
-(9, 'SMN 009 Áo Thun Cổ Tròn Minimalist Đen', 249000, 320000, 45, 'M,L,XL,XXL', 'assets/images/products/smn_13.jpg', 'Cotton 2 chiều định lượng 240gsm đứng form, bo cổ dày 2.5cm không bai dão sau nhiều lần giặt.', 3, FALSE, FALSE, TRUE, NOW() - INTERVAL '28 days'),
-(10, 'SMN 010 Áo Thun Trắng Cotton Supima', 279000, NULL, 40, 'M,L,XL,XXL', 'assets/images/products/smn_14.jpg', 'Sợi cotton Supima siêu dài mềm mịn mát da, form regular tôn dáng hàng ngày.', 3, FALSE, TRUE, TRUE, NOW() - INTERVAL '27 days'),
-(11, 'SMN 011 Áo Thun Cotton Xanh Rêu Sage', 219000, 350000, 28, 'M,L,XL,XXL', 'assets/images/products/smn_15.jpg', 'Tông xanh rêu pastel thời thượng, vải cotton chải kỹ mịn bề mặt, co giãn nhẹ linh hoạt.', 3, TRUE, FALSE, TRUE, NOW() - INTERVAL '26 days'),
-(12, 'SMN 012 Áo Thun Tay Lỡ Đen Streetwear', 299000, NULL, 14, 'M,L,XL', 'assets/images/products/smn_16.jpg', 'Phom boxy tay lỡ năng động, in lưng typography sắc nét phong cách đường phố tối giản.', 3, FALSE, TRUE, TRUE, NOW() - INTERVAL '25 days'),
-(29, 'SMN 029 Áo Thun Boxy In Họa Tiết Kem', 319000, 399000, 25, 'M,L,XL,XXL', 'assets/images/products/smn_17.jpg', 'Chất cotton 250gsm màu kem sữa vintage, hình in lụa bền màu không bong tróc.', 3, FALSE, TRUE, TRUE, NOW() - INTERVAL '8 days'),
-(30, 'SMN 030 Áo Thun Trắng Heavyweight 260gsm', 269000, 340000, 36, 'M,L,XL,XXL', 'assets/images/products/smn_18.jpg', 'Vải cotton dày dặn 260gsm không lộ da, phom đứng chuẩn phong cách streetwear hiện đại.', 3, FALSE, FALSE, TRUE, NOW() - INTERVAL '7 days'),
+(9, 'SMN 009 Áo Thun Cổ Tròn Minimalist Đen', 249000, 320000, 45, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_13.jpg', 'Cotton 2 chiều định lượng 240gsm đứng form, bo cổ dày 2.5cm không bai dão sau nhiều lần giặt.', 3, FALSE, FALSE, TRUE, NOW() - INTERVAL '28 days'),
+(10, 'SMN 010 Áo Thun Trắng Cotton Supima', 279000, NULL, 40, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_14.jpg', 'Sợi cotton Supima siêu dài mềm mịn mát da, form regular tôn dáng hàng ngày.', 3, FALSE, TRUE, TRUE, NOW() - INTERVAL '27 days'),
+(11, 'SMN 011 Áo Thun Cotton Xanh Rêu Sage', 219000, 350000, 28, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_15.jpg', 'Tông xanh rêu pastel thời thượng, vải cotton chải kỹ mịn bề mặt, co giãn nhẹ linh hoạt.', 3, TRUE, FALSE, TRUE, NOW() - INTERVAL '26 days'),
+(12, 'SMN 012 Áo Thun Tay Lỡ Đen Streetwear', 299000, NULL, 14, 'M,L,XL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_16.jpg', 'Phom boxy tay lỡ năng động, in lưng typography sắc nét phong cách đường phố tối giản.', 3, FALSE, TRUE, TRUE, NOW() - INTERVAL '25 days'),
+(29, 'SMN 029 Áo Thun Boxy In Họa Tiết Kem', 319000, 399000, 25, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_17.jpg', 'Chất cotton 250gsm màu kem sữa vintage, hình in lụa bền màu không bong tróc.', 3, FALSE, TRUE, TRUE, NOW() - INTERVAL '8 days'),
+(30, 'SMN 030 Áo Thun Trắng Heavyweight 260gsm', 269000, 340000, 36, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_18.jpg', 'Vải cotton dày dặn 260gsm không lộ da, phom đứng chuẩn phong cách streetwear hiện đại.', 3, FALSE, FALSE, TRUE, NOW() - INTERVAL '7 days'),
 
 -- Danh mục 4: Quần Tây Âu
-(13, 'SMN 013 Quần Tây Nam Sidetab Đen Tuyền', 499000, 650000, 38, 'M,L,XL,XXL', 'assets/images/products/smn_19.jpg', 'Thiết kế cạp tăng đơ sidetab không cần thắt lưng, vải tuyết mưa cao cấp đứng ống sang trọng.', 4, FALSE, TRUE, TRUE, NOW() - INTERVAL '24 days'),
-(14, 'SMN 014 Quần Âu Nam Xám Chì Công Sở', 549000, NULL, 26, 'M,L,XL,XXL', 'assets/images/products/smn_20.jpg', 'Phom slimfit ôm gọn tôn dáng chân, pha 3% spandex co giãn êm ái khi ngồi làm việc lâu.', 4, FALSE, FALSE, TRUE, NOW() - INTERVAL '23 days'),
-(15, 'SMN 015 Quần Tây Nam Xám Tro Slimfit', 529000, 680000, 19, 'M,L,XL,XXL', 'assets/images/products/smn_21.jpg', 'Màu xám tro trung tính dễ phối áo thun lẫn sơ mi, đường ly giữ nếp phẳng đẹp.', 4, FALSE, FALSE, TRUE, NOW() - INTERVAL '22 days'),
-(16, 'SMN 016 Quần Tây Nam Ly Sâu Hàn Quốc', 459000, 750000, 8, 'M,L,XL,XXL', 'assets/images/products/smn_22.jpg', 'Kiểu dáng xếp ly đôi hiện đại chuẩn gu Hàn Quốc, chất vải thoáng mát ít bám bụi.', 4, TRUE, FALSE, TRUE, NOW() - INTERVAL '21 days'),
-(31, 'SMN 031 Quần Tây Nam Xanh Than Tuyết Mưa', 539000, 690000, 22, 'M,L,XL,XXL', 'assets/images/products/smn_23.jpg', 'Tông xanh navy đậm lịch lãm, hoàn thiện đường may giấu chỉ cao cấp phù hợp dự tiệc.', 4, FALSE, TRUE, TRUE, NOW() - INTERVAL '6 days'),
-(32, 'SMN 032 Quần Âu Đen Ống Đứng Smart-Fit', 559000, NULL, 24, 'M,L,XL,XXL', 'assets/images/products/smn_24.jpg', 'Ống suông vừa che khuyết điểm chân tốt, dễ phối giày tây hoặc sneaker tối giản.', 4, FALSE, FALSE, TRUE, NOW() - INTERVAL '5 days'),
+(13, 'SMN 013 Quần Tây Nam Sidetab Đen Tuyền', 499000, 650000, 38, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_19.jpg', 'Thiết kế cạp tăng đơ sidetab không cần thắt lưng, vải tuyết mưa cao cấp đứng ống sang trọng.', 4, FALSE, TRUE, TRUE, NOW() - INTERVAL '24 days'),
+(14, 'SMN 014 Quần Âu Nam Xám Chì Công Sở', 549000, NULL, 26, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_20.jpg', 'Phom slimfit ôm gọn tôn dáng chân, pha 3% spandex co giãn êm ái khi ngồi làm việc lâu.', 4, FALSE, FALSE, TRUE, NOW() - INTERVAL '23 days'),
+(15, 'SMN 015 Quần Tây Nam Xám Tro Slimfit', 529000, 680000, 19, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_21.jpg', 'Màu xám tro trung tính dễ phối áo thun lẫn sơ mi, đường ly giữ nếp phẳng đẹp.', 4, FALSE, FALSE, TRUE, NOW() - INTERVAL '22 days'),
+(16, 'SMN 016 Quần Tây Nam Ly Sâu Hàn Quốc', 459000, 750000, 8, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_22.jpg', 'Kiểu dáng xếp ly đôi hiện đại chuẩn gu Hàn Quốc, chất vải thoáng mát ít bám bụi.', 4, TRUE, FALSE, TRUE, NOW() - INTERVAL '21 days'),
+(31, 'SMN 031 Quần Tây Nam Xanh Than Tuyết Mưa', 539000, 690000, 22, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_23.jpg', 'Tông xanh navy đậm lịch lãm, hoàn thiện đường may giấu chỉ cao cấp phù hợp dự tiệc.', 4, FALSE, TRUE, TRUE, NOW() - INTERVAL '6 days'),
+(32, 'SMN 032 Quần Âu Đen Ống Đứng Smart-Fit', 559000, NULL, 24, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_24.jpg', 'Ống suông vừa che khuyết điểm chân tốt, dễ phối giày tây hoặc sneaker tối giản.', 4, FALSE, FALSE, TRUE, NOW() - INTERVAL '5 days'),
 
 -- Danh mục 5: Quần Jeans & Kaki
-(17, 'SMN 017 Quần Jeans Xanh Indigo Wash Nhẹ', 589000, 720000, 30, 'M,L,XL,XXL', 'assets/images/products/smn_25.jpg', 'Denim co giãn 2% elastane mềm mại, hiệu ứng wash tự nhiên bền màu theo thời gian.', 5, FALSE, TRUE, TRUE, NOW() - INTERVAL '20 days'),
-(18, 'SMN 018 Quần Kaki Nam Dáng Slim Màu Be', 529000, NULL, 27, 'M,L,XL,XXL', 'assets/images/products/smn_26.jpg', 'Vải kaki cotton chải kỹ mịn màng, đứng dáng, thích hợp mặc đi làm smart-casual.', 5, FALSE, FALSE, TRUE, NOW() - INTERVAL '19 days'),
-(19, 'SMN 019 Quần Jeans Đen Selvedge 13oz', 559000, 690000, 20, 'M,L,XL,XXL', 'assets/images/products/smn_27.jpg', 'Màu đen nhuộm bền màu hạn chế bạc, phom slim-straight gọn gàng dễ phối mọi loại áo.', 5, FALSE, FALSE, TRUE, NOW() - INTERVAL '18 days'),
-(20, 'SMN 020 Quần Kaki Nâu Bò Túi Chéo', 449000, 699000, 11, 'M,L,XL,XXL', 'assets/images/products/smn_28.jpg', 'Tông nâu đất cá tính, đường chỉ may đôi chắc chắn và túi sâu tiện lợi.', 5, TRUE, FALSE, TRUE, NOW() - INTERVAL '17 days'),
-(33, 'SMN 033 Quần Jeans Xanh Cổ Điển Slimfit', 579000, 720000, 25, 'M,L,XL,XXL', 'assets/images/products/smn_29.jpg', 'Quần jeans xanh mid-wash nam tính, co giãn nhẹ thoải mái vận động suốt ngày dài.', 5, FALSE, TRUE, TRUE, NOW() - INTERVAL '4 days'),
-(34, 'SMN 034 Quần Jeans Xanh Nhạt Streetwear', 549000, 690000, 17, 'M,L,XL,XXL', 'assets/images/products/smn_30.jpg', 'Xử lý wash xước nhẹ trẻ trung, ống côn vừa đẹp khi xắn gấu phối sneaker.', 5, FALSE, FALSE, TRUE, NOW() - INTERVAL '3 days'),
+(17, 'SMN 017 Quần Jeans Xanh Indigo Wash Nhẹ', 589000, 720000, 30, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_25.jpg', 'Denim co giãn 2% elastane mềm mại, hiệu ứng wash tự nhiên bền màu theo thời gian.', 5, FALSE, TRUE, TRUE, NOW() - INTERVAL '20 days'),
+(18, 'SMN 018 Quần Kaki Nam Dáng Slim Màu Be', 529000, NULL, 27, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_26.jpg', 'Vải kaki cotton chải kỹ mịn màng, đứng dáng, thích hợp mặc đi làm smart-casual.', 5, FALSE, FALSE, TRUE, NOW() - INTERVAL '19 days'),
+(19, 'SMN 019 Quần Jeans Đen Selvedge 13oz', 559000, 690000, 20, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_27.jpg', 'Màu đen nhuộm bền màu hạn chế bạc, phom slim-straight gọn gàng dễ phối mọi loại áo.', 5, FALSE, FALSE, TRUE, NOW() - INTERVAL '18 days'),
+(20, 'SMN 020 Quần Kaki Nâu Bò Túi Chéo', 449000, 699000, 11, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_28.jpg', 'Tông nâu đất cá tính, đường chỉ may đôi chắc chắn và túi sâu tiện lợi.', 5, TRUE, FALSE, TRUE, NOW() - INTERVAL '17 days'),
+(33, 'SMN 033 Quần Jeans Xanh Cổ Điển Slimfit', 579000, 720000, 25, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_29.jpg', 'Quần jeans xanh mid-wash nam tính, co giãn nhẹ thoải mái vận động suốt ngày dài.', 5, FALSE, TRUE, TRUE, NOW() - INTERVAL '4 days'),
+(34, 'SMN 034 Quần Jeans Xanh Nhạt Streetwear', 549000, 690000, 17, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_30.jpg', 'Xử lý wash xước nhẹ trẻ trung, ống côn vừa đẹp khi xắn gấu phối sneaker.', 5, FALSE, FALSE, TRUE, NOW() - INTERVAL '3 days'),
 
 -- Danh mục 6: Áo Khoác & Blazer
-(21, 'SMN 021 Áo Blazer Nam Xanh Navy 2 Khuy', 1290000, 1650000, 14, 'M,L,XL,XXL', 'assets/images/products/smn_31.jpg', 'Blazer 2 khuy có lớp lót lụa thoáng khí, đệm vai tự nhiên tôn vóc dáng nam giới.', 6, FALSE, TRUE, TRUE, NOW() - INTERVAL '16 days'),
-(22, 'SMN 022 Áo Khoác Bomber Kaki Nâu Đất', 890000, 1150000, 19, 'M,L,XL,XXL', 'assets/images/products/smn_32.jpg', 'Áo khoác bomber 2 lớp chống gió nhẹ, khóa kéo kim loại YKK bền bỉ sắc nét.', 6, FALSE, TRUE, TRUE, NOW() - INTERVAL '15 days'),
-(23, 'SMN 023 Áo Khoác Bomber Chần Bông Đen', 850000, NULL, 16, 'M,L,XL,XXL', 'assets/images/products/smn_33.jpg', 'Giữ ấm tốt vào mùa thu đông nhưng vẫn siêu nhẹ, thiết kế cổ bo tối giản dễ mặc.', 6, FALSE, FALSE, TRUE, NOW() - INTERVAL '14 days'),
-(24, 'SMN 024 Áo Blazer Kẻ Caro Xanh Quý Ông', 1150000, 1690000, 7, 'M,L,XL', 'assets/images/products/smn_34.jpg', 'Họa tiết caro chìm chuẩn phong cách châu Âu, dễ phối cùng áo thun trơn hoặc sơ mi.', 6, TRUE, FALSE, TRUE, NOW() - INTERVAL '13 days'),
-(35, 'SMN 035 Áo Khoác Da Biker Đen Nam Tính', 1490000, 1890000, 10, 'M,L,XL,XXL', 'assets/images/products/smn_35.jpg', 'Da PU cao cấp mềm mịn chống nổ, khóa kéo chéo cổ điển đầy mạnh mẽ và lịch lãm.', 6, FALSE, TRUE, TRUE, NOW() - INTERVAL '2 days'),
-(36, 'SMN 036 Áo Khoác Denim Wash Xanh Bụi', 790000, 990000, 21, 'M,L,XL,XXL', 'assets/images/products/smn_36.jpg', 'Denim dày 13oz wash xanh cổ điển, cúc đồng khắc nổi chắc chắn dùng quanh năm.', 6, FALSE, FALSE, TRUE, NOW() - INTERVAL '1 day');
+(21, 'SMN 021 Áo Blazer Nam Xanh Navy 2 Khuy', 1290000, 1650000, 14, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_31.jpg', 'Blazer 2 khuy có lớp lót lụa thoáng khí, đệm vai tự nhiên tôn vóc dáng nam giới.', 6, FALSE, TRUE, TRUE, NOW() - INTERVAL '16 days'),
+(22, 'SMN 022 Áo Khoác Bomber Kaki Nâu Đất', 890000, 1150000, 19, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_32.jpg', 'Áo khoác bomber 2 lớp chống gió nhẹ, khóa kéo kim loại YKK bền bỉ sắc nét.', 6, FALSE, TRUE, TRUE, NOW() - INTERVAL '15 days'),
+(23, 'SMN 023 Áo Khoác Bomber Chần Bông Đen', 850000, NULL, 16, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_33.jpg', 'Giữ ấm tốt vào mùa thu đông nhưng vẫn siêu nhẹ, thiết kế cổ bo tối giản dễ mặc.', 6, FALSE, FALSE, TRUE, NOW() - INTERVAL '14 days'),
+(24, 'SMN 024 Áo Blazer Kẻ Caro Xanh Quý Ông', 1150000, 1690000, 7, 'M,L,XL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_34.jpg', 'Họa tiết caro chìm chuẩn phong cách châu Âu, dễ phối cùng áo thun trơn hoặc sơ mi.', 6, TRUE, FALSE, TRUE, NOW() - INTERVAL '13 days'),
+(35, 'SMN 035 Áo Khoác Da Biker Đen Nam Tính', 1490000, 1890000, 10, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_35.jpg', 'Da PU cao cấp mềm mịn chống nổ, khóa kéo chéo cổ điển đầy mạnh mẽ và lịch lãm.', 6, FALSE, TRUE, TRUE, NOW() - INTERVAL '2 days'),
+(36, 'SMN 036 Áo Khoác Denim Wash Xanh Bụi', 790000, 990000, 21, 'M,L,XL,XXL', 'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_36.jpg', 'Denim dày 13oz wash xanh cổ điển, cúc đồng khắc nổi chắc chắn dùng quanh năm.', 6, FALSE, FALSE, TRUE, NOW() - INTERVAL '1 day');
 
 -- 3.3. 5 Người dùng (Mật khẩu tất cả là '123', MD5 = 202cb962ac59075b964b07152d234b70)
 INSERT INTO public.users (user_id, username, password, full_name, phone, email, address, role, active) VALUES
@@ -391,3 +391,39 @@ GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_order(INT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_order(INT, INT) TO anon, authenticated;
+
+-- ============================================================================
+-- 6. SUPABASE STORAGE BUCKET & RLS CHO ẢNH SẢN PHẨM ('products')
+-- ============================================================================
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+    'products',
+    'products',
+    TRUE,
+    5242880,
+    ARRAY['image/jpeg', 'image/png', 'image/webp']
+)
+ON CONFLICT (id) DO UPDATE
+SET public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DROP POLICY IF EXISTS "Public read products images" ON storage.objects;
+CREATE POLICY "Public read products images"
+    ON storage.objects FOR SELECT
+    USING (bucket_id = 'products');
+
+DROP POLICY IF EXISTS "Allow upload products images" ON storage.objects;
+CREATE POLICY "Allow upload products images"
+    ON storage.objects FOR INSERT
+    WITH CHECK (bucket_id = 'products');
+
+DROP POLICY IF EXISTS "Allow update products images" ON storage.objects;
+CREATE POLICY "Allow update products images"
+    ON storage.objects FOR UPDATE
+    USING (bucket_id = 'products');
+
+DROP POLICY IF EXISTS "Allow delete products images" ON storage.objects;
+CREATE POLICY "Allow delete products images"
+    ON storage.objects FOR DELETE
+    USING (bucket_id = 'products');

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:simmen_mobile/core/config/supabase_config.dart';
 import 'package:simmen_mobile/core/constants/app_colors.dart';
 import 'package:simmen_mobile/core/widgets/app_image.dart';
 import 'package:simmen_mobile/features/catalog/models/category.dart';
@@ -17,17 +18,17 @@ class CategoryStrip extends StatelessWidget {
   String _thumbnailForCategory(int categoryId) {
     switch (categoryId) {
       case 1:
-        return 'assets/images/products/smn_02.jpg'; // Áo Polo
+        return SupabaseConfig.productImageUrl('smn_02.jpg'); // Áo Polo
       case 2:
-        return 'assets/images/products/smn_07.jpg'; // Áo Sơ Mi
+        return SupabaseConfig.productImageUrl('smn_07.jpg'); // Áo Sơ Mi
       case 3:
-        return 'assets/images/products/smn_14.jpg'; // Áo Thun
+        return SupabaseConfig.productImageUrl('smn_14.jpg'); // Áo Thun
       case 4:
-        return 'assets/images/products/smn_19.jpg'; // Quần Tây Âu
+        return SupabaseConfig.productImageUrl('smn_19.jpg'); // Quần Tây Âu
       case 5:
-        return 'assets/images/products/smn_25.jpg'; // Quần Jeans & Kaki
+        return SupabaseConfig.productImageUrl('smn_25.jpg'); // Quần Jeans & Kaki
       case 6:
-        return 'assets/images/products/smn_31.jpg'; // Áo Khoác & Blazer
+        return SupabaseConfig.productImageUrl('smn_31.jpg'); // Áo Khoác & Blazer
       default:
         return 'assets/images/products/default.jpg';
     }
