@@ -8,6 +8,7 @@ import 'package:simmen_mobile/core/utils/formatters.dart';
 import 'package:simmen_mobile/core/utils/validators.dart';
 import 'package:simmen_mobile/core/widgets/app_image.dart';
 import 'package:simmen_mobile/core/widgets/simmen_logo.dart';
+import 'package:simmen_mobile/features/admin/screens/admin_dashboard_screen.dart';
 import 'package:simmen_mobile/features/auth/data/auth_repository.dart';
 import 'package:simmen_mobile/features/auth/models/user_model.dart';
 import 'package:simmen_mobile/features/auth/screens/login_screen.dart';
@@ -74,6 +75,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
       isScrollControlled: true,
       backgroundColor: AppColors.pureWhite,
       builder: (_) => _EditProfileSheet(user: user),
+    ).then((message) {
+      if (message != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: AppColors.ink,
+          ),
+        );
+      }
+    });
+  }
+
+  void _openChangePasswordDialog(UserModel user) {
+    showModalBottomSheet<String?>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.pureWhite,
+      builder: (_) => _ChangePasswordSheet(user: user),
     ).then((message) {
       if (message != null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -228,15 +247,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              user.fullName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    user.fullName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                if (user.isAdmin) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      border: Border.all(color: AppColors.ink),
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                    child: const Text(
+                                      'ADMIN',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.8,
+                                        color: AppColors.ink,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                             const SizedBox(height: 3),
                             Text(
@@ -328,6 +375,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
                     children: [
+                      if (user.isAdmin) ...[
+                        _ProfileRow(
+                          icon: AppIcons.dashboard,
+                          title: 'Quản trị SIMMEN',
+                          subtitle: 'Quản lý đơn hàng, sản phẩm & tài khoản',
+                          onTap: () async {
+                            await AppPageRoute.push(
+                              context,
+                              const AdminDashboardScreen(),
+                            );
+                            _loadOrdersIfNeeded(force: true);
+                          },
+                        ),
+                        const Divider(height: 1),
+                      ],
                       _ProfileRow(
                         icon: AppIcons.orders,
                         title: 'Đơn hàng của tôi',
@@ -364,6 +426,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ? user.address
                             : 'Thêm địa chỉ nhận hàng',
                         onTap: () => _openEditProfileDialog(user),
+                      ),
+                      const Divider(height: 1),
+                      _ProfileRow(
+                        icon: AppIcons.lock,
+                        title: 'Đổi mật khẩu',
+                        subtitle: 'Cập nhật mật khẩu bảo vệ tài khoản',
+                        onTap: () => _openChangePasswordDialog(user),
                       ),
                       const Divider(height: 1),
                     ],
@@ -807,6 +876,153 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                       ),
                     )
                   : const Text('LƯU THAY ĐỔI'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChangePasswordSheet extends StatefulWidget {
+  final UserModel user;
+
+  const _ChangePasswordSheet({required this.user});
+
+  @override
+  State<_ChangePasswordSheet> createState() => _ChangePasswordSheetState();
+}
+
+class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _currentCtrl = TextEditingController();
+  final _newCtrl = TextEditingController();
+  final _confirmCtrl = TextEditingController();
+
+  bool _obscureCurrent = true;
+  bool _obscureNew = true;
+  bool _obscureConfirm = true;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _currentCtrl.dispose();
+    _newCtrl.dispose();
+    _confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    final res = await AuthRepository.changePassword(
+      userId: widget.user.userId,
+      currentPassword: _currentCtrl.text,
+      newPassword: _newCtrl.text,
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+
+    if (res.success) {
+      Navigator.pop(context, res.message);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res.message),
+          backgroundColor: AppColors.saleRed,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('ĐỔI MẬT KHẨU', style: AppTypography.sectionTitle),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _currentCtrl,
+              obscureText: _obscureCurrent,
+              validator: (v) => AppValidators.requiredField(v, 'mật khẩu hiện tại'),
+              decoration: InputDecoration(
+                labelText: 'Mật khẩu hiện tại *',
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscureCurrent ? AppIcons.eyeOff : AppIcons.eye,
+                    size: 19,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscureCurrent = !_obscureCurrent),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _newCtrl,
+              obscureText: _obscureNew,
+              validator: AppValidators.password,
+              decoration: InputDecoration(
+                labelText: 'Mật khẩu mới *',
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscureNew ? AppIcons.eyeOff : AppIcons.eye,
+                    size: 19,
+                  ),
+                  onPressed: () => setState(() => _obscureNew = !_obscureNew),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _confirmCtrl,
+              obscureText: _obscureConfirm,
+              validator: (v) {
+                if (v == null || v.isEmpty) {
+                  return 'Vui lòng nhập lại mật khẩu mới';
+                }
+                if (v != _newCtrl.text) {
+                  return 'Mật khẩu xác nhận không khớp';
+                }
+                return null;
+              },
+              onFieldSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                labelText: 'Xác nhận mật khẩu mới *',
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscureConfirm ? AppIcons.eyeOff : AppIcons.eye,
+                    size: 19,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscureConfirm = !_obscureConfirm),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            ElevatedButton(
+              onPressed: _saving ? null : _submit,
+              child: _saving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('CẬP NHẬT MẬT KHẨU'),
             ),
           ],
         ),

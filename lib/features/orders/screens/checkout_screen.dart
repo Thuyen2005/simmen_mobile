@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:simmen_mobile/core/constants/app_colors.dart';
 import 'package:simmen_mobile/core/constants/app_icons.dart';
 import 'package:simmen_mobile/core/constants/app_spacing.dart';
+import 'package:simmen_mobile/core/constants/brand_info.dart';
 import 'package:simmen_mobile/core/navigation/app_page_route.dart';
 import 'package:simmen_mobile/core/theme/app_typography.dart';
 import 'package:simmen_mobile/core/utils/formatters.dart';
@@ -68,7 +69,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _copyAccountNumber() async {
-    await Clipboard.setData(const ClipboardData(text: '0349901691'));
+    await Clipboard.setData(
+      const ClipboardData(text: BrandInfo.bankAccountNumber),
+    );
     if (!mounted) return;
     HapticFeedback.selectionClick();
     setState(() => _copiedAccount = true);
@@ -473,7 +476,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     ],
                                   ),
                                   const Divider(height: 18),
-                                  _BankRow('Ngân hàng', 'MB Bank'),
+                                  _BankRow('Ngân hàng', BrandInfo.bankName),
                                   const SizedBox(height: 6),
                                   Row(
                                     mainAxisAlignment:
@@ -490,7 +493,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           const Text(
-                                            '0349 901 691',
+                                            BrandInfo.bankAccountNumberDisplay,
                                             style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w700,
@@ -551,7 +554,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 6),
-                                  _BankRow('Chủ tài khoản', 'SIMMEN MENSWEAR'),
+                                  _BankRow(
+                                    'Chủ tài khoản',
+                                    BrandInfo.bankAccountHolder,
+                                  ),
                                   const SizedBox(height: 6),
                                   _BankRow(
                                     'Nội dung',

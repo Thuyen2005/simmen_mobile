@@ -54,4 +54,10 @@ class AppIcons {
       CupertinoIcons.check_mark_circled_solid;
   static const IconData cancelCircle = LucideIcons300.circleX;
   static const IconData info = LucideIcons300.info;
+  static const IconData lock = LucideIcons300.lock;
+  static const IconData shield = LucideIcons300.shield;
+  static const IconData dashboard = LucideIcons300.layoutDashboard;
+  static const IconData imagePlus = LucideIcons300.imagePlus;
+  static const IconData package = LucideIcons300.package;
+  static const IconData upload = LucideIcons300.upload;
 }

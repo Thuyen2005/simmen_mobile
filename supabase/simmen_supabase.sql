@@ -257,6 +257,7 @@ DECLARE
     v_shipping_fee BIGINT := 0;
     v_total BIGINT := 0;
     v_item JSONB;
+    v_grouped RECORD;
     v_product RECORD;
     v_qty INT;
     v_size TEXT;
@@ -265,29 +266,40 @@ BEGIN
         RAISE EXCEPTION 'Giỏ hàng trống, không thể tạo đơn';
     END IF;
 
-    -- Kiểm tra tồn kho & tính tạm tính từ giá DB
+    -- Kiểm tra số lượng từng dòng hợp lệ
     FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
     LOOP
         v_qty := (v_item->>'quantity')::INT;
         IF v_qty IS NULL OR v_qty <= 0 THEN
             RAISE EXCEPTION 'Số lượng sản phẩm không hợp lệ';
         END IF;
+    END LOOP;
 
+    -- Gom tổng số lượng theo product_id để kiểm tra tồn kho gộp nhiều size
+    FOR v_grouped IN
+        SELECT
+            (item->>'product_id')::INT AS product_id,
+            SUM((item->>'quantity')::INT)::INT AS total_qty
+        FROM jsonb_array_elements(p_items) AS item
+        GROUP BY (item->>'product_id')::INT
+        ORDER BY (item->>'product_id')::INT
+    LOOP
         SELECT product_id, product_name, price, stock, active
         INTO v_product
         FROM public.products
-        WHERE product_id = (v_item->>'product_id')::INT
+        WHERE product_id = v_grouped.product_id
         FOR UPDATE;
 
         IF NOT FOUND OR v_product.active = FALSE THEN
             RAISE EXCEPTION 'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh';
         END IF;
 
-        IF v_product.stock < v_qty THEN
-            RAISE EXCEPTION 'Sản phẩm "%" chỉ còn % cái trong kho', v_product.product_name, v_product.stock;
+        IF v_product.stock < v_grouped.total_qty THEN
+            RAISE EXCEPTION 'Sản phẩm "%" chỉ còn % cái trong kho (bạn đang đặt % cái)',
+                v_product.product_name, v_product.stock, v_grouped.total_qty;
         END IF;
 
-        v_subtotal := v_subtotal + (v_product.price * v_qty);
+        v_subtotal := v_subtotal + (v_product.price * v_grouped.total_qty);
     END LOOP;
 
     -- Miễn phí vận chuyển cho đơn từ 500.000đ

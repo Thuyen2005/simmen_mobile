@@ -217,4 +217,56 @@ class AuthRepository {
       return ApiResult(success: false, message: DioClient.extractError(e));
     }
   }
+
+  static Future<ApiResult<void>> changePassword({
+    required int userId,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (currentPassword == newPassword) {
+      return const ApiResult(
+        success: false,
+        message: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
+      );
+    }
+    try {
+      final res = await DioClient.dio.get(
+        '/users',
+        queryParameters: {
+          'user_id': 'eq.$userId',
+          'select': 'user_id,password',
+          'limit': 1,
+        },
+      );
+      if (res.statusCode != 200 ||
+          res.data is! List ||
+          (res.data as List).isEmpty) {
+        return const ApiResult(
+          success: false,
+          message: 'Không tìm thấy thông tin tài khoản.',
+        );
+      }
+
+      final row = (res.data as List).first as Map<String, dynamic>;
+      if (row['password'] != AppFormatters.md5Hash(currentPassword)) {
+        return const ApiResult(
+          success: false,
+          message: 'Mật khẩu hiện tại không chính xác.',
+        );
+      }
+
+      await DioClient.dio.patch(
+        '/users',
+        queryParameters: {'user_id': 'eq.$userId'},
+        data: {'password': AppFormatters.md5Hash(newPassword)},
+      );
+
+      return const ApiResult(
+        success: true,
+        message: 'Đổi mật khẩu thành công!',
+      );
+    } catch (e) {
+      return ApiResult(success: false, message: DioClient.extractError(e));
+    }
+  }
 }

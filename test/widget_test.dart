@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simmen_mobile/core/config/supabase_config.dart';
+import 'package:simmen_mobile/core/constants/brand_info.dart';
 import 'package:simmen_mobile/core/utils/formatters.dart';
 import 'package:simmen_mobile/core/widgets/simmen_logo.dart';
+import 'package:simmen_mobile/features/admin/data/admin_repository.dart';
+import 'package:simmen_mobile/features/auth/models/user_model.dart';
 import 'package:simmen_mobile/features/cart/services/cart_controller.dart';
 import 'package:simmen_mobile/features/catalog/models/product.dart';
 import 'package:simmen_mobile/features/orders/models/order_model.dart';
@@ -178,5 +181,76 @@ void main() {
       SupabaseConfig.productImageUrl('smn_01.jpg'),
       'https://booffywtuvospjipylpg.supabase.co/storage/v1/object/public/products/smn_01.jpg',
     );
+  });
+
+  test('UserModel.isAdmin nhận diện đúng quyền quản trị và khách hàng', () {
+    const customer = UserModel(userId: 2, username: 'thuyen', fullName: 'Hoàng Thuyên', role: 0);
+    const admin = UserModel(userId: 1, username: 'admin', fullName: 'Quản Trị Viên', role: 1);
+    expect(customer.isAdmin, isFalse);
+    expect(admin.isAdmin, isTrue);
+  });
+
+  test('BrandInfo chứa đầy đủ thông tin chuyển khoản ngân hàng', () {
+    expect(BrandInfo.bankName, isNotEmpty);
+    expect(BrandInfo.bankAccountNumber, isNotEmpty);
+    expect(BrandInfo.bankAccountHolder, isNotEmpty);
+  });
+
+  test('AdminRepository.computeSummary tính đúng doanh thu và trạng thái đơn', () {
+    final orders = [
+      OrderModel(
+        orderId: 1,
+        userId: 2,
+        orderDate: DateTime(2026, 12, 1),
+        receiverName: 'A',
+        receiverPhone: '0901000001',
+        shippingAddress: 'Huế',
+        totalAmount: 1000000,
+        status: 2,
+        items: const [],
+      ),
+      OrderModel(
+        orderId: 2,
+        userId: 3,
+        orderDate: DateTime(2026, 12, 2),
+        receiverName: 'B',
+        receiverPhone: '0901000002',
+        shippingAddress: 'Huế',
+        totalAmount: 500000,
+        status: 0,
+        items: const [],
+      ),
+      OrderModel(
+        orderId: 3,
+        userId: 4,
+        orderDate: DateTime(2026, 12, 3),
+        receiverName: 'C',
+        receiverPhone: '0901000003',
+        shippingAddress: 'Huế',
+        totalAmount: 400000,
+        status: 3,
+        items: const [],
+      ),
+    ];
+
+    final products = [
+      const Product(productId: 1, productName: 'P1', price: 300000, stock: 5, image: '', categoryId: 1),
+      const Product(productId: 2, productName: 'P2', price: 400000, stock: 25, image: '', categoryId: 1),
+      const Product(productId: 3, productName: 'P3', price: 400000, stock: 3, image: '', categoryId: 1, active: false),
+    ];
+
+    final users = [
+      const UserModel(userId: 1, username: 'admin', fullName: 'Admin', role: 1, active: true),
+      const UserModel(userId: 5, username: 'khachkhoa', fullName: 'Khách khoá', role: 0, active: false),
+    ];
+
+    final summary = AdminRepository.computeSummary(orders, products, users: users);
+    expect(summary.totalRevenue, 1000000);
+    expect(summary.pendingOrdersCount, 1);
+    expect(summary.completedOrdersCount, 1);
+    expect(summary.totalProducts, 3);
+    expect(summary.lowStockProducts, 1);
+    expect(summary.totalUsers, 2);
+    expect(summary.lockedUsers, 1);
   });
 }

@@ -65,10 +65,10 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _prefillDemo() {
+  void _prefillAccount(String username, String password) {
     setState(() {
-      _identifierController.text = 'thuyen';
-      _passwordController.text = '123';
+      _identifierController.text = username;
+      _passwordController.text = password;
     });
   }
 
@@ -224,26 +224,54 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 28),
               Center(
-                child: GestureDetector(
-                  onTap: _prefillDemo,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.pureWhite,
-                      border: Border.all(color: AppColors.hairline),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    child: const Text(
-                      'Tài khoản trải nghiệm: thuyen / 123 (Chạm để điền)',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: AppColors.textSecondary,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    GestureDetector(
+                      onTap: () => _prefillAccount('thuyen', '123'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.pureWhite,
+                          border: Border.all(color: AppColors.hairline),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                        child: const Text(
+                          'Khách: thuyen / 123',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    GestureDetector(
+                      onTap: () => _prefillAccount('admin', '123'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.pureWhite,
+                          border: Border.all(color: AppColors.hairline),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                        child: const Text(
+                          'Admin: admin / 123',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

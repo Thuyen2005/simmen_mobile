@@ -12,7 +12,8 @@
 - **Tìm kiếm thông minh**: Từ khóa phổ biến, gợi ý sản phẩm nổi bật khi chưa nhập, tìm kiếm debounce trực tiếp qua Supabase.
 - **Yêu thích (Wishlist)**: Lưu bền vững trên thiết bị qua `SharedPreferences`, đồng bộ badge tức thì giữa thẻ sản phẩm, trang chi tiết, thanh điều hướng và trang tài khoản.
 - **Giỏ hàng & Thanh toán**: Tính tồn kho gộp chung theo sản phẩm trên tất cả các size, tự động tính Freeship cho đơn từ `500.000đ`, thu gọn địa chỉ đã lưu, hỗ trợ thanh toán **COD** và **Chuyển khoản ngân hàng** (kèm nút sao chép nhanh STK).
-- **Đơn hàng & Tài khoản**: Theo dõi tiến trình đơn 3 bước (`Đơn mới` → `Đang giao` → `Hoàn thành`), huỷ đơn bằng PostgreSQL RPC hoàn tồn kho tự động, đăng nhập / đăng ký / chỉnh sửa thông tin / đặt lại mật khẩu.
+- **Đơn hàng & Tài khoản**: Theo dõi tiến trình đơn 3 bước (`Đơn mới` → `Đang giao` → `Hoàn thành`), huỷ đơn bằng PostgreSQL RPC hoàn tồn kho tự động, đăng nhập / đăng ký / chỉnh sửa thông tin / đổi mật khẩu / đặt lại mật khẩu.
+- **Quản trị SIMMEN (`role = 1`)**: Bảng điều khiển thống kê doanh thu, duyệt và cập nhật trạng thái đơn hàng, thêm/sửa/ẩn sản phẩm (kèm upload ảnh từ thiết bị lên Supabase Storage), và quản lý tài khoản người dùng (tìm kiếm, khoá/mở khoá, phân quyền Admin/Khách).
 
 ---
 
@@ -29,7 +30,8 @@ lib/
 │   ├── utils/         # Định dạng VNĐ/ngày/MD5 & Validators form
 │   └── widgets/       # Logo SimmenMark/SimmenLogo, AppImage, EmptyState, SectionHeader, Shimmer
 ├── features/
-│   ├── auth/          # Đăng nhập, Đăng ký, Quên mật khẩu, AuthSession
+│   ├── admin/         # Bảng điều khiển quản trị đơn hàng, sản phẩm & upload ảnh Storage
+│   ├── auth/          # Đăng nhập, Đăng ký, Quên mật khẩu, Đổi mật khẩu, AuthSession
 │   ├── cart/          # Giỏ hàng & CartController
 │   ├── catalog/       # Trang chủ, Danh mục, Tìm kiếm, Chi tiết sản phẩm & CatalogRepository
 │   ├── orders/        # Thanh toán, Lịch sử đơn, Chi tiết đơn & OrderRepository (RPC)
@@ -70,5 +72,5 @@ flutter test
 ```
 
 ### Tài khoản trải nghiệm nhanh
-- **Tên đăng nhập**: `thuyen`
-- **Mật khẩu**: `123`
+- **Khách hàng**: `thuyen` / `123`
+- **Quản trị viên (Admin)**: `admin` / `123`

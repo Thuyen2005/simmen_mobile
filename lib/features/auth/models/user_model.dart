@@ -10,6 +10,8 @@ class UserModel {
   final bool active;
   final DateTime? createdAt;
 
+  bool get isAdmin => role == 1;
+
   const UserModel({
     required this.userId,
     required this.username,
