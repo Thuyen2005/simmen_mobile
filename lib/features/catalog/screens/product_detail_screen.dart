@@ -11,7 +11,9 @@ import 'package:simmen_mobile/core/widgets/section_header.dart';
 import 'package:simmen_mobile/features/cart/screens/cart_screen.dart';
 import 'package:simmen_mobile/features/cart/services/cart_controller.dart';
 import 'package:simmen_mobile/features/catalog/data/catalog_repository.dart';
+import 'package:simmen_mobile/features/catalog/data/review_repository.dart';
 import 'package:simmen_mobile/features/catalog/models/product.dart';
+import 'package:simmen_mobile/features/catalog/models/product_review.dart';
 import 'package:simmen_mobile/features/catalog/widgets/size_selector.dart';
 import 'package:simmen_mobile/features/orders/screens/checkout_screen.dart';
 import 'package:simmen_mobile/features/wishlist/services/wishlist_controller.dart';
@@ -34,16 +36,31 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   late Product _product;
   late String _selectedSize;
+  late final PageController _galleryController;
+  int _currentImageIndex = 0;
   int _quantity = 1;
-  int _selectedTab = 0;
+  int _selectedTab = 0; // 0: Mô tả, 1: Bảng size, 2: Đánh giá
   List<Product> _relatedProducts = [];
+  List<ProductReview> _reviews = [];
+  bool _loadingReviews = true;
 
   @override
   void initState() {
     super.initState();
     _product = widget.product;
-    _selectedSize = _product.sizes.isNotEmpty ? _product.sizes.first : 'L';
+    final sizes = _product.sizes;
+    _selectedSize = sizes.firstWhere(
+      (s) => _product.isSizeInStock(s),
+      orElse: () => sizes.isNotEmpty ? sizes.first : 'L',
+    );
+    _galleryController = PageController();
     _loadDetailsAndRelated();
+  }
+
+  @override
+  void dispose() {
+    _galleryController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDetailsAndRelated() async {
@@ -52,48 +69,70 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       categoryId: _product.categoryId,
       excludeProductId: _product.productId,
     );
+    final reviewsFuture = ReviewRepository.getProductReviews(_product.productId);
     final latest = await detailFuture;
     final related = await relatedFuture;
+    final reviews = await reviewsFuture;
     if (!mounted) return;
     setState(() {
       if (latest != null) {
         _product = latest;
-        if (_quantity > _product.stock && _product.stock > 0) {
-          _quantity = _product.stock;
+        final sizes = _product.sizes;
+        if (!_product.isSizeInStock(_selectedSize)) {
+          _selectedSize = sizes.firstWhere(
+            (s) => _product.isSizeInStock(s),
+            orElse: () => sizes.isNotEmpty ? sizes.first : 'L',
+          );
+        }
+        final maxForSize = _product.stockForSize(_selectedSize);
+        if (_quantity > maxForSize && maxForSize > 0) {
+          _quantity = maxForSize;
         }
       }
       _relatedProducts = related;
+      _reviews = reviews;
+      _loadingReviews = false;
     });
   }
 
-  void _openFullScreenPhoto() {
+  void _openFullScreenPhoto(int initialIndex) {
+    final photos = _product.galleryImages;
+    final pageCtrl = PageController(initialPage: initialIndex);
+    var activeIdx = initialIndex;
     Navigator.push(
       context,
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (ctx) => Scaffold(
-          backgroundColor: Colors.black,
-          appBar: AppBar(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setModalState) => Scaffold(
             backgroundColor: Colors.black,
-            foregroundColor: Colors.white,
-            title: Text(
-              _product.productName,
-              style: const TextStyle(fontSize: 13.5),
+            appBar: AppBar(
+              backgroundColor: Colors.black,
+              foregroundColor: Colors.white,
+              title: Text(
+                '${_product.productName} (${activeIdx + 1}/${photos.length})',
+                style: const TextStyle(fontSize: 13.5),
+              ),
             ),
-          ),
-          body: Center(
-            child: InteractiveViewer(
-              minScale: 1.0,
-              maxScale: 3.5,
-              child: AppImage(
-                path: _product.image,
-                fit: BoxFit.contain,
+            body: PageView.builder(
+              controller: pageCtrl,
+              itemCount: photos.length,
+              onPageChanged: (i) => setModalState(() => activeIdx = i),
+              itemBuilder: (context, index) => Center(
+                child: InteractiveViewer(
+                  minScale: 1.0,
+                  maxScale: 3.5,
+                  child: AppImage(
+                    path: photos[index],
+                    fit: BoxFit.contain,
+                  ),
+                ),
               ),
             ),
           ),
         ),
       ),
-    );
+    ).then((_) => pageCtrl.dispose());
   }
 
   void _handleAddToCart({required bool buyNow}) {
@@ -132,6 +171,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final discount = _product.discountPercent;
+    final photos = _product.galleryImages;
+    final sizeStock = _product.stockForSize(_selectedSize);
+    final sizeAvailable = _product.isSizeInStock(_selectedSize);
+    final avgRating = _reviews.isEmpty
+        ? 0.0
+        : _reviews.fold<int>(0, (s, r) => s + r.rating) / _reviews.length;
 
     return Scaffold(
       body: CustomScrollView(
@@ -183,24 +228,28 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ],
             flexibleSpace: FlexibleSpaceBar(
               background: GestureDetector(
-                onTap: _openFullScreenPhoto,
+                onTap: () => _openFullScreenPhoto(_currentImageIndex),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
                     Container(
                       color: AppColors.studioGray,
-                      child: widget.heroTag != null
-                          ? Hero(
-                              tag: widget.heroTag!,
-                              child: AppImage(
-                                path: _product.image,
-                                fit: BoxFit.cover,
-                              ),
-                            )
-                          : AppImage(
-                              path: _product.image,
-                              fit: BoxFit.cover,
-                            ),
+                      child: PageView.builder(
+                        controller: _galleryController,
+                        itemCount: photos.length,
+                        onPageChanged: (i) =>
+                            setState(() => _currentImageIndex = i),
+                        itemBuilder: (context, index) {
+                          final img = AppImage(
+                            path: photos[index],
+                            fit: BoxFit.cover,
+                          );
+                          if (index == 0 && widget.heroTag != null) {
+                            return Hero(tag: widget.heroTag!, child: img);
+                          }
+                          return img;
+                        },
+                      ),
                     ),
                     if (_product.isClearance)
                       Positioned(
@@ -223,6 +272,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                         ),
                       ),
+                    if (photos.length > 1)
+                      Positioned(
+                        bottom: 16,
+                        left: 0,
+                        right: 0,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(photos.length, (i) {
+                            final active = i == _currentImageIndex;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              width: active ? 18 : 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? AppColors.ink
+                                    : Colors.white.withValues(alpha: 0.78),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
                     Positioned(
                       bottom: 14,
                       right: 14,
@@ -232,14 +305,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           vertical: 4,
                         ),
                         color: Colors.black.withValues(alpha: 0.55),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(AppIcons.zoomIn, size: 14, color: Colors.white),
-                            SizedBox(width: 4),
+                            const Icon(
+                              AppIcons.zoomIn,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 4),
                             Text(
-                              'Phóng to',
-                              style: TextStyle(
+                              photos.length > 1
+                                  ? '${_currentImageIndex + 1}/${photos.length}'
+                                  : 'Phóng to',
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10.5,
                               ),
@@ -308,29 +387,58 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   Row(
                     children: [
                       Icon(
-                        _product.isInStock
+                        sizeAvailable
                             ? AppIcons.checkCircle
                             : AppIcons.cancelCircle,
                         size: 15,
-                        color: _product.isInStock
+                        color: sizeAvailable
                             ? AppColors.successGreen
                             : AppColors.saleRed,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        _product.isInStock
-                            ? 'Còn hàng (${_product.stock} sản phẩm)'
-                            : 'Tạm hết hàng',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: _product.isInStock
-                              ? AppColors.successGreen
-                              : AppColors.saleRed,
+                      Expanded(
+                        child: Text(
+                          sizeAvailable
+                              ? 'Size $_selectedSize còn $sizeStock sản phẩm (Tổng kho: ${_product.effectiveStock})'
+                              : (_product.isInStock
+                                  ? 'Size $_selectedSize tạm hết hàng — vui lòng chọn size khác'
+                                  : 'Tạm hết hàng'),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: sizeAvailable
+                                ? AppColors.successGreen
+                                : AppColors.saleRed,
+                          ),
                         ),
                       ),
                     ],
                   ),
+                  if (_reviews.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      onTap: () => setState(() => _selectedTab = 2),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            AppIcons.starFill,
+                            size: 14,
+                            color: Color(0xFFD97706),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${avgRating.toStringAsFixed(1)} (${_reviews.length} đánh giá)',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const Divider(height: 28),
 
                   Row(
@@ -361,7 +469,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   SizeSelector(
                     sizes: _product.sizes,
                     selectedSize: _selectedSize,
-                    onSelected: (s) => setState(() => _selectedSize = s),
+                    sizeStocks: _product.sizeStocks,
+                    onSelected: (s) => setState(() {
+                      _selectedSize = s;
+                      final maxForSize = _product.stockForSize(s);
+                      if (maxForSize > 0 && _quantity > maxForSize) {
+                        _quantity = maxForSize;
+                      } else if (_quantity < 1) {
+                        _quantity = 1;
+                      }
+                    }),
                   ),
 
                   const SizedBox(height: 20),
@@ -402,8 +519,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ),
                             IconButton(
                               icon: const Icon(AppIcons.plus, size: 17),
-                              onPressed: _product.isInStock &&
-                                      _quantity < _product.stock
+                              onPressed: sizeAvailable && _quantity < sizeStock
                                   ? () => setState(() => _quantity++)
                                   : null,
                             ),
@@ -451,12 +567,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         bottom: BorderSide(color: AppColors.hairline),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        _tabButton('Mô tả sản phẩm', 0),
-                        const SizedBox(width: 24),
-                        _tabButton('Bảng size chuẩn', 1),
-                      ],
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _tabButton('Mô tả sản phẩm', 0),
+                          const SizedBox(width: 24),
+                          _tabButton('Bảng size chuẩn', 1),
+                          const SizedBox(width: 24),
+                          _tabButton(
+                            'Đánh giá (${_reviews.length})',
+                            2,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -471,8 +595,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         color: AppColors.textPrimary,
                       ),
                     )
+                  else if (_selectedTab == 1)
+                    _SizeGuideTable()
                   else
-                    _SizeGuideTable(),
+                    _ProductReviewsSection(
+                      reviews: _reviews,
+                      loading: _loadingReviews,
+                      averageRating: avgRating,
+                    ),
 
                   // Sản phẩm cùng danh mục
                   if (_relatedProducts.isNotEmpty) ...[
@@ -544,7 +674,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: _product.isInStock
+                  onPressed: sizeAvailable
                       ? () => _handleAddToCart(buyNow: false)
                       : null,
                   child: const Text('THÊM VÀO GIỎ'),
@@ -553,7 +683,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: _product.isInStock
+                  onPressed: sizeAvailable
                       ? () => _handleAddToCart(buyNow: true)
                       : null,
                   child: const Text('MUA NGAY'),
@@ -714,6 +844,157 @@ class _Cell extends StatelessWidget {
           fontWeight: bold ? FontWeight.w700 : FontWeight.normal,
         ),
       ),
+    );
+  }
+}
+
+class _ProductReviewsSection extends StatelessWidget {
+  final List<ProductReview> reviews;
+  final bool loading;
+  final double averageRating;
+
+  const _ProductReviewsSection({
+    required this.reviews,
+    required this.loading,
+    required this.averageRating,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 18),
+        child: Center(
+          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.ink),
+        ),
+      );
+    }
+
+    if (reviews.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        decoration: BoxDecoration(
+          color: AppColors.studioGray,
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: const Text(
+          'Chưa có đánh giá nào. Hãy đặt mua và hoàn thành đơn hàng để trở thành người đầu tiên đánh giá sản phẩm này.',
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.textSecondary,
+            height: 1.45,
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.studioGray,
+            borderRadius: BorderRadius.circular(2),
+          ),
+          child: Row(
+            children: [
+              Text(
+                averageRating.toStringAsFixed(1),
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: List.generate(5, (i) {
+                      final filled = i < averageRating.round();
+                      return Icon(
+                        filled ? AppIcons.starFill : AppIcons.star,
+                        size: 15,
+                        color: filled
+                            ? const Color(0xFFD97706)
+                            : AppColors.textMuted,
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Dựa trên ${reviews.length} đánh giá đã mua hàng',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: reviews.length,
+          separatorBuilder: (_, __) => const Divider(height: 20),
+          itemBuilder: (context, index) {
+            final rev = reviews[index];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      rev.displayAuthor,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    Text(
+                      AppFormatters.formatDate(rev.createdAt),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: List.generate(5, (i) {
+                    return Icon(
+                      i < rev.rating ? AppIcons.starFill : AppIcons.star,
+                      size: 13,
+                      color: i < rev.rating
+                          ? const Color(0xFFD97706)
+                          : AppColors.textMuted,
+                    );
+                  }),
+                ),
+                if (rev.comment.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    rev.comment,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.45,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }

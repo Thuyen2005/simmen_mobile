@@ -153,20 +153,34 @@ class AdminRepository {
     int? originalPrice,
     required int stock,
     required String sizeList,
+    Map<String, int>? sizeStocks,
     required String image,
+    List<String>? images,
     required String description,
     required int categoryId,
     required bool isNewArrival,
     required bool isClearance,
     required bool active,
   }) async {
+    final cleanImage = image.trim();
+    final cleanSizeStocks = sizeStocks ?? const {};
+    final effectiveStock = cleanSizeStocks.isNotEmpty
+        ? cleanSizeStocks.values.fold<int>(0, (sum, v) => sum + v)
+        : stock;
+    final cleanGallery = <String>{
+      if (cleanImage.isNotEmpty) cleanImage,
+      ...?images?.map((e) => e.trim()).where((e) => e.isNotEmpty),
+    }.toList();
+
     final payload = {
       'product_name': productName.trim(),
       'price': price,
       'original_price': originalPrice,
-      'stock': stock,
+      'stock': effectiveStock,
       'size_list': sizeList.trim().isEmpty ? 'M,L,XL,XXL' : sizeList.trim(),
-      'image': image.trim(),
+      'size_stocks': cleanSizeStocks,
+      'image': cleanImage,
+      'images': cleanGallery,
       'description': description.trim(),
       'category_id': categoryId,
       'is_new_arrival': isNewArrival,

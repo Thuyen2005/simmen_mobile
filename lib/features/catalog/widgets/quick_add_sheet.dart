@@ -29,8 +29,11 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   @override
   void initState() {
     super.initState();
-    _selectedSize =
-        widget.product.sizes.isNotEmpty ? widget.product.sizes.first : 'L';
+    final sizes = widget.product.sizes;
+    _selectedSize = sizes.firstWhere(
+      (s) => widget.product.isSizeInStock(s),
+      orElse: () => sizes.isNotEmpty ? sizes.first : 'L',
+    );
   }
 
   void _submit({required bool goCheckout}) {
@@ -64,6 +67,8 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
+    final sizeStock = p.stockForSize(_selectedSize);
+    final sizeAvailable = p.isSizeInStock(_selectedSize);
     return Container(
       color: AppColors.pureWhite,
       padding: EdgeInsets.only(
@@ -106,10 +111,14 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Còn ${p.stock} sản phẩm',
-                      style: const TextStyle(
+                      sizeAvailable
+                          ? 'Size $_selectedSize còn $sizeStock sản phẩm'
+                          : 'Size $_selectedSize hiện tạm hết hàng',
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: sizeAvailable
+                            ? AppColors.textSecondary
+                            : AppColors.saleRed,
                       ),
                     ),
                   ],
@@ -135,7 +144,16 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
           SizeSelector(
             sizes: p.sizes,
             selectedSize: _selectedSize,
-            onSelected: (s) => setState(() => _selectedSize = s),
+            sizeStocks: p.sizeStocks,
+            onSelected: (s) => setState(() {
+              _selectedSize = s;
+              final maxForSize = p.stockForSize(s);
+              if (maxForSize > 0 && _quantity > maxForSize) {
+                _quantity = maxForSize;
+              } else if (_quantity < 1) {
+                _quantity = 1;
+              }
+            }),
           ),
           const SizedBox(height: 18),
           Row(
@@ -179,7 +197,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                     ),
                     IconButton(
                       icon: const Icon(AppIcons.plus, size: 17),
-                      onPressed: _quantity < p.stock
+                      onPressed: sizeAvailable && _quantity < sizeStock
                           ? () {
                               HapticFeedback.selectionClick();
                               setState(() => _quantity++);
@@ -196,20 +214,24 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    _submit(goCheckout: false);
-                  },
+                  onPressed: sizeAvailable
+                      ? () {
+                          HapticFeedback.selectionClick();
+                          _submit(goCheckout: false);
+                        }
+                      : null,
                   child: const Text('THÊM VÀO GIỎ'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    _submit(goCheckout: true);
-                  },
+                  onPressed: sizeAvailable
+                      ? () {
+                          HapticFeedback.selectionClick();
+                          _submit(goCheckout: true);
+                        }
+                      : null,
                   child: const Text('MUA NGAY'),
                 ),
               ),

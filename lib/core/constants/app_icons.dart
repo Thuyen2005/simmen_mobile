@@ -60,4 +60,8 @@ class AppIcons {
   static const IconData imagePlus = LucideIcons300.imagePlus;
   static const IconData package = LucideIcons300.package;
   static const IconData upload = LucideIcons300.upload;
+  static const IconData star = LucideIcons300.star;
+  static const IconData starFill = CupertinoIcons.star_fill;
+  static const IconData qrCode = LucideIcons300.qrCode;
+  static const IconData message = LucideIcons300.messageSquare;
 }

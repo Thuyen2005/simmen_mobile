@@ -6,7 +6,7 @@ import 'package:simmen_mobile/core/navigation/app_page_route.dart';
 import 'package:simmen_mobile/core/widgets/simmen_logo.dart';
 import 'package:simmen_mobile/features/shell/main_shell.dart';
 
-/// Màn hình chào SIMMEN tối giản (AnimationController 3 giai đoạn chuẩn bài giảng)
+/// Màn hình chào SIMMEN tối giản 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 

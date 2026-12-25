@@ -16,18 +16,25 @@ class ApiResult<T> {
 
 /// Dio HTTP Client dùng chung cho toàn bộ các Repository kết nối Supabase
 class DioClient {
-  static final Dio dio = Dio(
-    BaseOptions(
-      baseUrl: SupabaseConfig.restBaseUrl,
-      connectTimeout: const Duration(seconds: 12),
-      receiveTimeout: const Duration(seconds: 12),
-      headers: {
-        'apikey': SupabaseConfig.publishableKey,
-        'Authorization': 'Bearer ${SupabaseConfig.publishableKey}',
-        'Content-Type': 'application/json',
-      },
-    ),
-  );
+  static Dio _createDefaultDio() => Dio(
+        BaseOptions(
+          baseUrl: SupabaseConfig.restBaseUrl,
+          connectTimeout: const Duration(seconds: 12),
+          receiveTimeout: const Duration(seconds: 12),
+          headers: {
+            'apikey': SupabaseConfig.publishableKey,
+            'Authorization': 'Bearer ${SupabaseConfig.publishableKey}',
+            'Content-Type': 'application/json',
+          },
+        ),
+      );
+
+  static Dio dio = _createDefaultDio();
+
+  /// Khôi phục Dio mặc định sau khi chạy unit test với mock adapter
+  static void reset() {
+    dio = _createDefaultDio();
+  }
 
   static String extractError(Object error) {
     if (error is DioException) {

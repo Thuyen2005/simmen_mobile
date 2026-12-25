@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:simmen_mobile/core/constants/app_colors.dart';
 import 'package:simmen_mobile/core/constants/app_icons.dart';
+import 'package:simmen_mobile/core/constants/brand_info.dart';
 import 'package:simmen_mobile/core/theme/app_typography.dart';
 import 'package:simmen_mobile/core/utils/formatters.dart';
 import 'package:simmen_mobile/core/widgets/app_image.dart';
 import 'package:simmen_mobile/features/auth/services/auth_session.dart';
+import 'package:simmen_mobile/features/catalog/data/review_repository.dart';
 import 'package:simmen_mobile/features/orders/data/order_repository.dart';
 import 'package:simmen_mobile/features/orders/models/order_model.dart';
 import 'package:simmen_mobile/features/orders/widgets/order_status_pill.dart';
@@ -22,11 +24,153 @@ class OrderDetailScreen extends StatefulWidget {
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   late OrderModel _order;
   bool _isCancelling = false;
+  Set<int> _reviewedProductIds = {};
 
   @override
   void initState() {
     super.initState();
     _order = widget.order;
+    if (_order.status == 2) {
+      _loadReviewedProducts();
+    }
+  }
+
+  Future<void> _loadReviewedProducts() async {
+    final user = AuthSession.instance.user;
+    if (user == null || user.userId != _order.userId) return;
+    final ids = await ReviewRepository.getReviewedProductIdsForOrder(
+      orderId: _order.orderId,
+      userId: user.userId,
+    );
+    if (mounted) {
+      setState(() => _reviewedProductIds = ids);
+    }
+  }
+
+  Future<void> _openReviewSheet(OrderDetailItem item) async {
+    final user = AuthSession.instance.user;
+    if (user == null) return;
+
+    int selectedRating = 5;
+    final commentCtrl = TextEditingController();
+    bool submitting = false;
+
+    final submitted = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.pureWhite,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'ĐÁNH GIÁ SẢN PHẨM',
+                style: AppTypography.sectionTitle,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                item.productName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  final starVal = index + 1;
+                  final active = starVal <= selectedRating;
+                  return IconButton(
+                    onPressed: () =>
+                        setSheetState(() => selectedRating = starVal),
+                    icon: Icon(
+                      active ? AppIcons.starFill : AppIcons.star,
+                      size: 28,
+                      color: active
+                          ? const Color(0xFFD97706)
+                          : AppColors.textMuted,
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: commentCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Nhận xét của bạn về chất vải, form dáng...',
+                  alignLabelWithHint: true,
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          setSheetState(() => submitting = true);
+                          final res = await ReviewRepository.submitReview(
+                            productId: item.productId,
+                            userId: user.userId,
+                            orderId: _order.orderId,
+                            rating: selectedRating,
+                            comment: commentCtrl.text,
+                          );
+                          if (!ctx.mounted) return;
+                          setSheetState(() => submitting = false);
+                          if (res.success) {
+                            Navigator.pop(ctx, true);
+                          } else {
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              SnackBar(
+                                content: Text(res.message),
+                                backgroundColor: AppColors.saleRed,
+                              ),
+                            );
+                          }
+                        },
+                  child: submitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('GỬI ĐÁNH GIÁ'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    commentCtrl.dispose();
+    if (submitted == true && mounted) {
+      setState(() {
+        _reviewedProductIds = {..._reviewedProductIds, item.productId};
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cảm ơn bạn đã đánh giá sản phẩm!'),
+          backgroundColor: AppColors.ink,
+        ),
+      );
+    }
   }
 
   Future<void> _cancelOrder() async {
@@ -138,6 +282,64 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   _InfoRow('Địa chỉ', _order.shippingAddress),
                   _InfoRow('Thanh toán', _order.paymentMethodLabel),
                   if (_order.note.isNotEmpty) _InfoRow('Ghi chú', _order.note),
+                  if (_order.paymentMethod == 'BANK_TRANSFER' &&
+                      _order.status == 0) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.studioGray,
+                        border: Border.all(color: AppColors.hairline),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                      child: Row(
+                        children: [
+                          AppImage(
+                            path: BrandInfo.vietQrUrl(
+                              amount: _order.totalAmount,
+                              addInfo: 'SIMMEN DH${_order.orderId}',
+                            ),
+                            width: 88,
+                            height: 88,
+                            fit: BoxFit.contain,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'MÃ VIETQR THANH TOÁN',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.7,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${BrandInfo.bankName} • ${BrandInfo.bankAccountNumberDisplay}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Nội dung: SIMMEN DH${_order.orderId}',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -159,6 +361,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     separatorBuilder: (_, __) => const Divider(height: 22),
                     itemBuilder: (context, index) {
                       final item = _order.items[index];
+                      final canReview = _order.status == 2 &&
+                          AuthSession.instance.user?.userId == _order.userId;
+                      final alreadyReviewed =
+                          _reviewedProductIds.contains(item.productId);
                       return Row(
                         children: [
                           AppImage(
@@ -190,6 +396,64 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
+                                if (canReview) ...[
+                                  const SizedBox(height: 6),
+                                  alreadyReviewed
+                                      ? const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              AppIcons.checkCircleFill,
+                                              size: 13,
+                                              color: AppColors.successGreen,
+                                            ),
+                                            SizedBox(width: 4),
+                                            Text(
+                                              'Đã đánh giá',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.successGreen,
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                      : GestureDetector(
+                                          onTap: () => _openReviewSheet(item),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 9,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              border: Border.all(
+                                                color: AppColors.ink,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(2),
+                                            ),
+                                            child: const Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  AppIcons.star,
+                                                  size: 12,
+                                                  color: AppColors.ink,
+                                                ),
+                                                SizedBox(width: 4),
+                                                Text(
+                                                  'Đánh giá',
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: AppColors.ink,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                ],
                               ],
                             ),
                           ),

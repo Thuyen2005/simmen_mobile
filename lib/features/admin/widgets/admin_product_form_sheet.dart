@@ -36,8 +36,10 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
   late final TextEditingController _stockCtrl;
   late final TextEditingController _sizeListCtrl;
   late final TextEditingController _imageCtrl;
+  late final TextEditingController _extraImagesCtrl;
   late final TextEditingController _descCtrl;
 
+  final Map<String, TextEditingController> _sizeStockCtrls = {};
   late int _categoryId;
   late bool _isNewArrival;
   late bool _isClearance;
@@ -61,7 +63,14 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
     _stockCtrl = TextEditingController(text: p != null ? '${p.stock}' : '20');
     _sizeListCtrl = TextEditingController(text: p?.sizeList ?? 'M,L,XL,XXL');
     _imageCtrl = TextEditingController(text: p?.image ?? '');
+    final extraImages = (p?.galleryImages ?? const [])
+        .where((e) => e != (p?.image ?? ''))
+        .join('\n');
+    _extraImagesCtrl = TextEditingController(text: extraImages);
     _descCtrl = TextEditingController(text: p?.description ?? '');
+
+    _syncSizeStockControllers(initialMap: p?.sizeStocks);
+    _sizeListCtrl.addListener(_onSizeListChanged);
 
     _categoryId = p?.categoryId ??
         (widget.categories.isNotEmpty ? widget.categories.first.categoryId : 1);
@@ -77,14 +86,67 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
 
   @override
   void dispose() {
+    _sizeListCtrl.removeListener(_onSizeListChanged);
+    for (final ctrl in _sizeStockCtrls.values) {
+      ctrl.dispose();
+    }
     _nameCtrl.dispose();
     _priceCtrl.dispose();
     _originalPriceCtrl.dispose();
     _stockCtrl.dispose();
     _sizeListCtrl.dispose();
     _imageCtrl.dispose();
+    _extraImagesCtrl.dispose();
     _descCtrl.dispose();
     super.dispose();
+  }
+
+  List<String> get _parsedSizes => _sizeListCtrl.text
+      .split(',')
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
+      .toList();
+
+  void _onSizeListChanged() {
+    setState(() {
+      _syncSizeStockControllers();
+    });
+  }
+
+  void _syncSizeStockControllers({Map<String, int>? initialMap}) {
+    final sizes = _parsedSizes;
+    final defaultMap = initialMap ??
+        Product.distributeStock(
+          sizes,
+          int.tryParse(_stockCtrl.text.trim()) ?? 20,
+        );
+
+    final toRemove =
+        _sizeStockCtrls.keys.where((k) => !sizes.contains(k)).toList();
+    for (final k in toRemove) {
+      _sizeStockCtrls.remove(k)?.dispose();
+    }
+
+    for (final size in sizes) {
+      if (!_sizeStockCtrls.containsKey(size)) {
+        final qty = defaultMap[size] ?? 5;
+        final ctrl = TextEditingController(text: '$qty');
+        ctrl.addListener(_recalculateTotalStock);
+        _sizeStockCtrls[size] = ctrl;
+      }
+    }
+    _recalculateTotalStock();
+  }
+
+  void _recalculateTotalStock() {
+    if (_sizeStockCtrls.isEmpty) return;
+    final total = _sizeStockCtrls.values.fold<int>(
+      0,
+      (sum, ctrl) => sum + (int.tryParse(ctrl.text.trim()) ?? 0),
+    );
+    if (_stockCtrl.text != '$total') {
+      _stockCtrl.text = '$total';
+    }
   }
 
   String _resolveMimeType(String fileName) {
@@ -172,7 +234,19 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
     final originalRaw = _originalPriceCtrl.text.trim();
     final originalPrice =
         originalRaw.isEmpty ? null : int.tryParse(originalRaw);
-    final stock = int.tryParse(_stockCtrl.text.trim()) ?? 0;
+    final sizeStocks = <String, int>{};
+    for (final size in _parsedSizes) {
+      final qty = int.tryParse(_sizeStockCtrls[size]?.text.trim() ?? '') ?? 0;
+      sizeStocks[size] = qty < 0 ? 0 : qty;
+    }
+    final stock = sizeStocks.isNotEmpty
+        ? sizeStocks.values.fold<int>(0, (sum, v) => sum + v)
+        : (int.tryParse(_stockCtrl.text.trim()) ?? 0);
+    final extraImages = _extraImagesCtrl.text
+        .split(RegExp(r'[\n,]'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
 
     if (originalPrice != null && originalPrice < price) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -193,7 +267,9 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
       originalPrice: originalPrice,
       stock: stock,
       sizeList: _sizeListCtrl.text,
+      sizeStocks: sizeStocks,
       image: _imageCtrl.text,
+      images: extraImages,
       description: _descCtrl.text,
       categoryId: _categoryId,
       isNewArrival: _isNewArrival,
@@ -354,8 +430,18 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                     AppValidators.requiredField(v, 'đường dẫn ảnh sản phẩm'),
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
-                  labelText: 'URL ảnh sản phẩm (Supabase Storage) *',
+                  labelText: 'URL ảnh chính (Supabase Storage) *',
                   hintText: 'https://.../products/smn_01.jpg',
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: _extraImagesCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'URL ảnh phụ cho slide (mỗi dòng 1 URL, tùy chọn)',
+                  hintText: 'https://.../smn_02.jpg\nhttps://.../smn_03.jpg',
                 ),
               ),
               const SizedBox(height: 12),
@@ -427,13 +513,18 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                   Expanded(
                     child: TextFormField(
                       controller: _stockCtrl,
+                      readOnly: _sizeStockCtrls.isNotEmpty,
                       keyboardType: TextInputType.number,
                       validator: (v) {
                         final n = int.tryParse(v?.trim() ?? '');
                         if (n == null || n < 0) return 'Số lượng >= 0';
                         return null;
                       },
-                      decoration: const InputDecoration(labelText: 'Tồn kho *'),
+                      decoration: InputDecoration(
+                        labelText: _sizeStockCtrls.isNotEmpty
+                            ? 'Tổng tồn kho (tự tính)'
+                            : 'Tồn kho *',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -448,6 +539,44 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                   ),
                 ],
               ),
+              if (_parsedSizes.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                const Text(
+                  'Tồn kho chi tiết theo từng size:',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _parsedSizes.map((size) {
+                    return SizedBox(
+                      width: 74,
+                      child: TextFormField(
+                        controller: _sizeStockCtrls[size],
+                        keyboardType: TextInputType.number,
+                        validator: (v) {
+                          final n = int.tryParse(v?.trim() ?? '');
+                          if (n == null || n < 0) return '>=0';
+                          return null;
+                        },
+                        decoration: InputDecoration(
+                          labelText: size,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 10,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
               const SizedBox(height: 12),
 
               TextFormField(

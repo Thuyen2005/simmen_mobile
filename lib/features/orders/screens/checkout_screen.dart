@@ -136,6 +136,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (result.success) {
       HapticFeedback.mediumImpact();
       final newOrderId = result.data ?? 0;
+      final orderTotal = cart.total;
+      final isBankTransfer = _paymentMethod == 'BANK_TRANSFER';
+      final transferMemo = 'SIMMEN DH$newOrderId';
       cart.clear();
 
       await showDialog<void>(
@@ -149,8 +152,66 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               Text('Đặt hàng thành công'),
             ],
           ),
-          content: Text(
-            'Đơn hàng #$newOrderId đã được ghi nhận và đang chờ xác nhận.\nCảm ơn bạn đã lựa chọn SIMMEN.',
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Đơn hàng #$newOrderId đã được ghi nhận và đang chờ xác nhận.\nCảm ơn bạn đã lựa chọn SIMMEN.',
+                ),
+                if (isBankTransfer) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.studioGray,
+                      border: Border.all(color: AppColors.hairline),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'QUÉT MÃ VIETQR ĐỂ THANH TOÁN',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        AppImage(
+                          path: BrandInfo.vietQrUrl(
+                            amount: orderTotal,
+                            addInfo: transferMemo,
+                          ),
+                          width: 170,
+                          height: 170,
+                          fit: BoxFit.contain,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Số tiền: ${AppFormatters.formatVnd(orderTotal)}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Nội dung CK: $transferMemo',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -560,8 +621,66 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   ),
                                   const SizedBox(height: 6),
                                   _BankRow(
+                                    'Số tiền',
+                                    AppFormatters.formatVnd(cart.total),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  _BankRow(
                                     'Nội dung',
-                                    'SIMMEN ${_phoneController.text.trim().isEmpty ? '<SĐT>' : _phoneController.text.trim()}',
+                                    'SIMMEN ${_phoneController.text.trim().isEmpty ? 'THANHTOAN' : _phoneController.text.trim()}',
+                                  ),
+                                  const Divider(height: 20),
+                                  Center(
+                                    child: Column(
+                                      children: [
+                                        const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(AppIcons.qrCode, size: 15),
+                                            SizedBox(width: 6),
+                                            Text(
+                                              'MÃ VIETQR THANH TOÁN NHANH',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 0.7,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Container(
+                                          padding: const EdgeInsets.all(8),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.pureWhite,
+                                            border: Border.all(
+                                              color: AppColors.hairline,
+                                            ),
+                                            borderRadius:
+                                                BorderRadius.circular(2),
+                                          ),
+                                          child: AppImage(
+                                            path: BrandInfo.vietQrUrl(
+                                              amount: cart.total,
+                                              addInfo:
+                                                  'SIMMEN ${_phoneController.text.trim().isEmpty ? 'THANHTOAN' : _phoneController.text.trim()}',
+                                            ),
+                                            width: 170,
+                                            height: 170,
+                                            fit: BoxFit.contain,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        const Text(
+                                          'Mã QR gắn sẵn số tiền & sẽ cập nhật kèm mã đơn sau khi xác nhận',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
