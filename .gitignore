@@ -52,11 +52,5 @@ app.*.map.json
 .classpath
 .project
 
-# Local AI / Agent tool files (never push to GitHub)
-.agent/
-.gemini/
-.claude/
-.cursor/
-AGENTS.md
-CLAUDE.md
-GEMINI.md
+# Local scratch & handoff notes
+_ai_context/
