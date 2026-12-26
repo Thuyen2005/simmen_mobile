@@ -450,9 +450,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
-                          mainAxisSpacing: 22,
+                          mainAxisSpacing: 16,
                           crossAxisSpacing: 12,
-                          childAspectRatio: 0.56,
+                          childAspectRatio: 0.50,
                         ),
                         itemCount: _visibleProducts.length,
                         itemBuilder: (context, index) {

@@ -25,10 +25,12 @@ import 'package:simmen_mobile/features/catalog/data/catalog_repository.dart';
 import 'package:simmen_mobile/features/catalog/data/review_repository.dart';
 import 'package:simmen_mobile/features/catalog/models/product.dart';
 import 'package:simmen_mobile/features/catalog/models/product_review.dart';
+import 'package:simmen_mobile/features/catalog/widgets/product_card.dart';
 import 'package:simmen_mobile/features/orders/data/order_repository.dart';
 import 'package:simmen_mobile/features/orders/models/order_model.dart';
 import 'package:simmen_mobile/features/orders/screens/checkout_screen.dart';
 import 'package:simmen_mobile/features/profile/screens/profile_screen.dart';
+import 'package:simmen_mobile/features/shell/main_shell.dart';
 import 'package:simmen_mobile/features/wishlist/services/wishlist_controller.dart';
 
 typedef MockRouteHandler = Future<ResponseBody> Function(RequestOptions options);
@@ -1161,6 +1163,86 @@ void main() {
         await tester.tap(find.text('ĐÁNH GIÁ (1)'));
         await tester.pumpAndSettle();
         expect(find.text('Rất ưng ý'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'MainShell bỏ Drawer & ProductCard giữ đúng chiều cao ảnh 3:4 thẳng hàng',
+      timeout: const Timeout(Duration(seconds: 15)),
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((_) async {
+          return _jsonResponse([]);
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const MainShell(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byTooltip('Danh mục'), findsNothing);
+        expect(tester.widget<Scaffold>(find.byType(Scaffold)).drawer, isNull);
+
+        const pSale = Product(
+          productId: 24,
+          productName: 'SMN 024 Áo Blazer Kẻ Caro Xanh Quý Ông',
+          price: 1150000,
+          originalPrice: 1690000,
+          stock: 8,
+          isClearance: true,
+          image: 'https://example.com/a.jpg',
+          categoryId: 6,
+        );
+        const pRegular = Product(
+          productId: 23,
+          productName: 'SMN 023 Áo Khoác Bomber Chần Bông Đen',
+          price: 850000,
+          stock: 8,
+          image: 'https://example.com/b.jpg',
+          categoryId: 6,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: GridView.count(
+                padding: const EdgeInsets.all(16),
+                crossAxisCount: 2,
+                mainAxisSpacing: 16,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.50,
+                children: [
+                  ProductCard(
+                    product: pSale,
+                    onTap: () {},
+                    onQuickAdd: () {},
+                  ),
+                  ProductCard(
+                    product: pRegular,
+                    onTap: () {},
+                    onQuickAdd: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final ratios = find.byType(AspectRatio);
+        expect(ratios, findsNWidgets(2));
+        final boxLeft = tester.getRect(ratios.at(0));
+        final boxRight = tester.getRect(ratios.at(1));
+        expect(boxLeft.height, closeTo(boxRight.height, 0.1));
+        expect(boxLeft.bottom, closeTo(boxRight.bottom, 0.1));
       },
     );
   });

@@ -299,9 +299,9 @@ class _HomeScreenState extends State<HomeScreen> {
               sliver: SliverGrid(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  mainAxisSpacing: 22,
+                  mainAxisSpacing: 16,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 0.56,
+                  childAspectRatio: 0.50,
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (context, index) {
@@ -335,7 +335,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('XEM TẤT CẢ SẢN PHẨM (${_allProducts.length})'),
+                      Flexible(
+                        child: Text(
+                          'XEM TẤT CẢ SẢN PHẨM (${_allProducts.length})',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                       const SizedBox(width: 8),
                       const Icon(AppIcons.arrowRight, size: 15),
                     ],

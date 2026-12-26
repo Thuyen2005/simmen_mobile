@@ -103,9 +103,9 @@ class _WishlistScreenState extends State<WishlistScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    mainAxisSpacing: 22,
+                    mainAxisSpacing: 16,
                     crossAxisSpacing: 12,
-                    childAspectRatio: 0.56,
+                    childAspectRatio: 0.50,
                   ),
                   itemCount: likedProducts.length,
                   itemBuilder: (context, index) {

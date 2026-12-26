@@ -4,25 +4,20 @@ import 'package:simmen_mobile/core/constants/app_colors.dart';
 import 'package:simmen_mobile/core/constants/app_icons.dart';
 import 'package:simmen_mobile/core/navigation/app_page_route.dart';
 import 'package:simmen_mobile/core/theme/app_typography.dart';
-import 'package:simmen_mobile/core/theme/theme_controller.dart';
 import 'package:simmen_mobile/core/widgets/simmen_logo.dart';
 import 'package:simmen_mobile/features/auth/models/user_model.dart';
-import 'package:simmen_mobile/features/auth/screens/login_screen.dart';
 import 'package:simmen_mobile/features/auth/services/auth_session.dart';
 import 'package:simmen_mobile/features/cart/models/cart_item.dart';
 import 'package:simmen_mobile/features/cart/screens/cart_screen.dart';
 import 'package:simmen_mobile/features/cart/services/cart_controller.dart';
-import 'package:simmen_mobile/features/catalog/data/catalog_repository.dart';
-import 'package:simmen_mobile/features/catalog/models/category.dart';
 import 'package:simmen_mobile/features/catalog/screens/catalog_screen.dart';
 import 'package:simmen_mobile/features/catalog/screens/home_screen.dart';
 import 'package:simmen_mobile/features/catalog/screens/search_screen.dart';
-import 'package:simmen_mobile/features/orders/screens/order_history_screen.dart';
 import 'package:simmen_mobile/features/profile/screens/profile_screen.dart';
 import 'package:simmen_mobile/features/wishlist/screens/wishlist_screen.dart';
 import 'package:simmen_mobile/features/wishlist/services/wishlist_controller.dart';
 
-/// Khung điều hướng chính: AppBar thống nhất (Tìm kiếm + Tài khoản) & 4 tab BottomBar không trùng lặp
+/// Khung điều hướng chính: AppBar thống nhất (Tìm kiếm + Tài khoản) & 4 tab BottomBar
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -32,37 +27,6 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
-  List<Category> _categories = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadDrawerCategories();
-  }
-
-  Future<void> _loadDrawerCategories() async {
-    final cats = await CatalogRepository.getCategories();
-    if (mounted) setState(() => _categories = cats);
-  }
-
-  void _openCatalog({
-    String title = 'SẢN PHẨM',
-    int? categoryId,
-    String? groupType,
-    bool onlyNew = false,
-    bool onlySale = false,
-  }) {
-    AppPageRoute.push(
-      context,
-      CatalogScreen(
-        title: title,
-        initialCategoryId: categoryId,
-        initialGroupType: groupType,
-        initialOnlyNew: onlyNew,
-        initialOnlySale: onlySale,
-      ),
-    );
-  }
 
   Widget _buildAppBarTitle(BuildContext context) {
     switch (_selectedIndex) {
@@ -96,13 +60,7 @@ class _MainShellState extends State<MainShell> {
     final colors = context.colors;
     return Scaffold(
       appBar: AppBar(
-        leading: Builder(
-          builder: (ctx) => IconButton(
-            tooltip: 'Danh mục',
-            icon: const Icon(AppIcons.menu, size: 21),
-            onPressed: () => Scaffold.of(ctx).openDrawer(),
-          ),
-        ),
+        automaticallyImplyLeading: false,
         title: _buildAppBarTitle(context),
         actions: [
           IconButton(
@@ -147,199 +105,6 @@ class _MainShellState extends State<MainShell> {
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1),
-        ),
-      ),
-      drawer: Drawer(
-        backgroundColor: colors.surface,
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    SimmenLogo(fontSize: 19, color: colors.ink),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(AppIcons.close, size: 20),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    ListTile(
-                      leading: const Icon(AppIcons.sparkles, size: 20),
-                      title: const Text(
-                        'New Arrivals',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        _openCatalog(title: 'NEW ARRIVALS', onlyNew: true);
-                      },
-                    ),
-                    ListTile(
-                      leading: const Icon(AppIcons.saleTag, size: 20),
-                      title: const Text(
-                        'Xả hàng / Sale',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: AppColors.saleRed,
-                        ),
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        _openCatalog(title: 'XẢ HÀNG', onlySale: true);
-                      },
-                    ),
-                    const Divider(height: 1),
-                    ExpansionTile(
-                      leading: const Icon(AppIcons.hanger, size: 20),
-                      title: const Text(
-                        'Danh mục sản phẩm',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                      ),
-                      initiallyExpanded: true,
-                      children: [
-                        ListTile(
-                          contentPadding: const EdgeInsets.only(left: 44),
-                          title: const Text(
-                            'TOPS',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _openCatalog(title: 'TOPS', groupType: 'TOPS');
-                          },
-                        ),
-                        ListTile(
-                          contentPadding: const EdgeInsets.only(left: 44),
-                          title: const Text(
-                            'BOTTOMS',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _openCatalog(
-                              title: 'BOTTOMS',
-                              groupType: 'BOTTOMS',
-                            );
-                          },
-                        ),
-                        ..._categories.map(
-                          (c) => ListTile(
-                            contentPadding: const EdgeInsets.only(left: 52),
-                            title: Text(
-                              c.categoryName,
-                              style: const TextStyle(fontSize: 13.5),
-                            ),
-                            onTap: () {
-                              Navigator.pop(context);
-                              _openCatalog(
-                                title: c.categoryName.toUpperCase(),
-                                categoryId: c.categoryId,
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(AppIcons.heart, size: 20),
-                      title: const Text(
-                        'Sản phẩm yêu thích',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        setState(() => _selectedIndex = 2);
-                      },
-                    ),
-                    ListTile(
-                      leading: const Icon(AppIcons.orders, size: 20),
-                      title: const Text(
-                        'Đơn hàng của tôi',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        AppPageRoute.push(context, const OrderHistoryScreen());
-                      },
-                    ),
-                    const Divider(height: 1),
-                    ValueListenableBuilder<ThemeMode>(
-                      valueListenable: ThemeController.instance.themeMode,
-                      builder: (context, mode, _) {
-                        final isDark = mode == ThemeMode.dark;
-                        return SwitchListTile(
-                          secondary: Icon(
-                            isDark ? AppIcons.moon : AppIcons.sun,
-                            size: 20,
-                          ),
-                          title: const Text(
-                            'Chế độ tối',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                          value: isDark,
-                          activeThumbColor: colors.onInk,
-                          activeTrackColor: colors.ink,
-                          onChanged: (_) => ThemeController.instance.toggle(),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              ValueListenableBuilder<UserModel?>(
-                valueListenable: AuthSession.instance.currentUser,
-                builder: (context, user, _) {
-                  return ListTile(
-                    leading: const Icon(AppIcons.user, size: 20),
-                    title: Text(
-                      user != null ? user.fullName : 'Đăng nhập tài khoản',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                    subtitle: user != null
-                        ? Text(
-                            '@${user.username}',
-                            style: const TextStyle(fontSize: 12),
-                          )
-                        : null,
-                    trailing: const Icon(AppIcons.chevronRight, size: 18),
-                    onTap: () {
-                      Navigator.pop(context);
-                      AppPageRoute.push(
-                        context,
-                        user != null
-                            ? const ProfileScreen()
-                            : const LoginScreen(),
-                      );
-                    },
-                  );
-                },
-              ),
-            ],
-          ),
         ),
       ),
       body: IndexedStack(

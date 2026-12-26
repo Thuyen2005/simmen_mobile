@@ -88,20 +88,20 @@ class ProductGridSkeleton extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        mainAxisSpacing: 22,
+        mainAxisSpacing: 16,
         crossAxisSpacing: 12,
-        childAspectRatio: 0.56,
+        childAspectRatio: 0.50,
       ),
       itemCount: itemCount,
       itemBuilder: (context, _) {
-        return Column(
+        return const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Expanded(child: ShimmerBox()),
-            const SizedBox(height: 8),
-            const ShimmerBox(width: double.infinity, height: 13),
-            const SizedBox(height: 6),
-            const ShimmerBox(width: 90, height: 13),
+            AspectRatio(aspectRatio: 3 / 4, child: ShimmerBox()),
+            SizedBox(height: 8),
+            ShimmerBox(width: double.infinity, height: 13),
+            SizedBox(height: 6),
+            ShimmerBox(width: 90, height: 13),
           ],
         );
       },
