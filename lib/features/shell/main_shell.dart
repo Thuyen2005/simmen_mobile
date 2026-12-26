@@ -61,6 +61,8 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        centerTitle: false,
+        titleSpacing: 16,
         title: _buildAppBarTitle(context),
         actions: [
           IconButton(

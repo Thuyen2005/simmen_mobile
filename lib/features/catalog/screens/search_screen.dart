@@ -97,26 +97,44 @@ class _SearchScreenState extends State<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: TextField(
-          controller: _controller,
-          autofocus: true,
-          onChanged: _onChanged,
-          decoration: InputDecoration(
-            hintText: 'Tìm kiếm áo polo, sơ mi, quần tây...',
-            prefixIcon: const Icon(AppIcons.search, size: 20),
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            filled: false,
-            suffixIcon: _controller.text.isNotEmpty
-                ? IconButton(
-                    icon: const Icon(AppIcons.close, size: 19),
-                    onPressed: () {
-                      _controller.clear();
-                      _search('');
-                    },
-                  )
-                : null,
+        title: Container(
+          height: 40,
+          margin: const EdgeInsets.only(right: 16),
+          decoration: BoxDecoration(
+            color: colors.subtle,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: colors.hairline),
+          ),
+          alignment: Alignment.center,
+          child: TextField(
+            controller: _controller,
+            autofocus: true,
+            onChanged: _onChanged,
+            textAlignVertical: TextAlignVertical.center,
+            decoration: InputDecoration(
+              hintText: 'Tìm kiếm áo polo, sơ mi, quần tây...',
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 8),
+              prefixIcon: const Icon(AppIcons.search, size: 17),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 38,
+                minHeight: 38,
+              ),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: false,
+              suffixIcon: _controller.text.isNotEmpty
+                  ? IconButton(
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(AppIcons.close, size: 17),
+                      onPressed: () {
+                        _controller.clear();
+                        _search('');
+                      },
+                    )
+                  : null,
+            ),
           ),
         ),
         bottom: const PreferredSize(
