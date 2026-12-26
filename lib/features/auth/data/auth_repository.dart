@@ -1,16 +1,45 @@
 import 'package:dio/dio.dart';
 import 'package:simmen_mobile/core/network/dio_client.dart';
-import 'package:simmen_mobile/core/utils/formatters.dart';
 import 'package:simmen_mobile/features/auth/models/user_model.dart';
 import 'package:simmen_mobile/features/auth/services/auth_session.dart';
 
-/// Repository phụ trách Đăng nhập, Đăng ký, Cập nhật hồ sơ và Đặt lại mật khẩu
+/// Repository phụ trách Đăng nhập, Đăng ký, Hồ sơ & Mật khẩu qua Supabase Auth (JWT + RLS)
 class AuthRepository {
   AuthRepository._();
 
-  static String _quoteFilter(String value) {
-    final escaped = value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
-    return '"$escaped"';
+  static Future<String?> _resolveEmail(String identifier) async {
+    final cleanId = identifier.trim();
+    if (cleanId.isEmpty) return null;
+
+    final res = await DioClient.dio.post<dynamic>(
+      '/rpc/resolve_login_email',
+      data: {'p_identifier': cleanId},
+    );
+    if (res.statusCode == 200 && res.data is String) {
+      final email = (res.data as String).trim();
+      if (email.isNotEmpty) return email;
+    }
+    if (cleanId.contains('@')) return cleanId;
+    return null;
+  }
+
+  static Future<UserModel?> _fetchProfileByAuthUid(String authUid) async {
+    final res = await DioClient.dio.get<dynamic>(
+      '/users',
+      queryParameters: {
+        'auth_uid': 'eq.$authUid',
+        'select': '*',
+        'limit': 1,
+      },
+    );
+    if (res.statusCode == 200 &&
+        res.data is List &&
+        (res.data as List).isNotEmpty) {
+      return UserModel.fromJson(
+        (res.data as List).first as Map<String, dynamic>,
+      );
+    }
+    return null;
   }
 
   static Future<ApiResult<UserModel>> login({
@@ -18,49 +47,78 @@ class AuthRepository {
     required String password,
   }) async {
     try {
-      final cleanId = identifier.trim();
-      final quotedId = _quoteFilter(cleanId);
-      final res = await DioClient.dio.get(
-        '/users',
-        queryParameters: {
-          'or':
-              '(username.eq.$quotedId,email.eq.$quotedId,phone.eq.$quotedId)',
-          'select': '*',
-          'limit': 1,
-        },
-      );
-
-      if (res.statusCode == 200 &&
-          res.data is List &&
-          (res.data as List).isNotEmpty) {
-        final row = (res.data as List).first as Map<String, dynamic>;
-        final hashed = AppFormatters.md5Hash(password);
-
-        if (row['password'] != hashed) {
-          return const ApiResult(
-            success: false,
-            message: 'Mật khẩu không chính xác.',
-          );
-        }
-        if (row['active'] == false) {
-          return const ApiResult(
-            success: false,
-            message: 'Tài khoản của bạn đang bị khóa. Vui lòng liên hệ SIMMEN.',
-          );
-        }
-
-        final user = UserModel.fromJson(row);
-        await AuthSession.instance.saveSession(user);
-        return ApiResult(
-          success: true,
-          data: user,
-          message: 'Đăng nhập thành công!',
+      final email = await _resolveEmail(identifier);
+      if (email == null || email.isEmpty) {
+        return const ApiResult(
+          success: false,
+          message: 'Tài khoản không tồn tại trong hệ thống.',
         );
       }
 
-      return const ApiResult(
-        success: false,
-        message: 'Tài khoản không tồn tại trong hệ thống.',
+      final authRes = await DioClient.authDio.post<dynamic>(
+        '/token',
+        queryParameters: {'grant_type': 'password'},
+        data: {
+          'email': email,
+          'password': password,
+        },
+      );
+
+      if (authRes.statusCode != 200 || authRes.data is! Map<String, dynamic>) {
+        return const ApiResult(
+          success: false,
+          message: 'Không thể xác thực tài khoản.',
+        );
+      }
+
+      final authData = authRes.data as Map<String, dynamic>;
+      final accessToken = authData['access_token'] as String? ?? '';
+      final refreshToken = authData['refresh_token'] as String?;
+      final expiresIn = (authData['expires_in'] as num?)?.toInt();
+      final authUserMap = authData['user'] as Map<String, dynamic>?;
+      final authUid = authUserMap?['id'] as String?;
+
+      if (accessToken.isEmpty || authUid == null || authUid.isEmpty) {
+        return const ApiResult(
+          success: false,
+          message: 'Phản hồi xác thực không hợp lệ.',
+        );
+      }
+
+      await AuthSession.instance.updateTokens(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        expiresIn: expiresIn,
+      );
+
+      final user = await _fetchProfileByAuthUid(authUid);
+      if (user == null) {
+        await AuthSession.instance.logout();
+        return const ApiResult(
+          success: false,
+          message: 'Không tìm thấy hồ sơ người dùng.',
+        );
+      }
+
+      if (!user.active) {
+        await AuthSession.instance.logout();
+        return const ApiResult(
+          success: false,
+          message: 'Tài khoản của bạn đang bị khóa. Vui lòng liên hệ SIMMEN.',
+        );
+      }
+
+      await AuthSession.instance.saveSession(
+        user,
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        expiresIn: expiresIn,
+      );
+
+      return ApiResult(
+        success: true,
+        data: user,
+        message: 'Đăng nhập thành công!',
       );
     } catch (e) {
       return ApiResult(success: false, message: DioClient.extractError(e));
@@ -79,55 +137,63 @@ class AuthRepository {
       final cleanUser = username.trim();
       final cleanEmail = email.trim();
 
-      final checkRes = await DioClient.dio.get(
-        '/users',
-        queryParameters: {
-          'or':
-              '(username.eq.${_quoteFilter(cleanUser)},email.eq.${_quoteFilter(cleanEmail)})',
-          'select': 'user_id,username,email',
-        },
-      );
-      if (checkRes.statusCode == 200 &&
-          checkRes.data is List &&
-          (checkRes.data as List).isNotEmpty) {
-        final existing = (checkRes.data as List).first as Map<String, dynamic>;
-        if (existing['username'] == cleanUser) {
-          return const ApiResult(
-            success: false,
-            message: 'Tên đăng nhập đã được sử dụng.',
-          );
-        }
+      final existingEmail = await _resolveEmail(cleanUser);
+      if (existingEmail != null) {
         return const ApiResult(
           success: false,
-          message: 'Email đã được đăng ký.',
+          message: 'Tên đăng nhập đã được sử dụng.',
         );
       }
 
-      final res = await DioClient.dio.post(
-        '/users',
+      final signUpRes = await DioClient.authDio.post<dynamic>(
+        '/signup',
         data: {
-          'username': cleanUser,
-          'password': AppFormatters.md5Hash(password),
-          'full_name': fullName.trim(),
-          'phone': phone.trim(),
           'email': cleanEmail,
-          'address': address.trim(),
-          'role': 0,
-          'active': true,
+          'password': password,
+          'data': {
+            'username': cleanUser,
+            'full_name': fullName.trim(),
+            'phone': phone.trim(),
+            'address': address.trim(),
+          },
         },
-        options: Options(headers: {'Prefer': 'return=representation'}),
       );
 
-      if ((res.statusCode == 200 || res.statusCode == 201) &&
-          res.data is List &&
-          (res.data as List).isNotEmpty) {
-        final user =
-            UserModel.fromJson((res.data as List).first as Map<String, dynamic>);
-        await AuthSession.instance.saveSession(user);
-        return ApiResult(
+      if ((signUpRes.statusCode == 200 || signUpRes.statusCode == 201) &&
+          signUpRes.data is Map<String, dynamic>) {
+        final data = signUpRes.data as Map<String, dynamic>;
+        final accessToken = data['access_token'] as String? ?? '';
+        final refreshToken = data['refresh_token'] as String?;
+        final expiresIn = (data['expires_in'] as num?)?.toInt();
+        final authUserMap = data['user'] as Map<String, dynamic>?;
+        final authUid = authUserMap?['id'] as String?;
+
+        if (accessToken.isNotEmpty && authUid != null && authUid.isNotEmpty) {
+          await AuthSession.instance.updateTokens(
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            expiresIn: expiresIn,
+          );
+          final user = await _fetchProfileByAuthUid(authUid);
+          if (user != null) {
+            await AuthSession.instance.saveSession(
+              user,
+              accessToken: accessToken,
+              refreshToken: refreshToken,
+              expiresIn: expiresIn,
+            );
+            return ApiResult(
+              success: true,
+              data: user,
+              message: 'Đăng ký tài khoản thành công!',
+            );
+          }
+        }
+
+        return const ApiResult(
           success: true,
-          data: user,
-          message: 'Đăng ký tài khoản thành công!',
+          message:
+              'Đăng ký thành công! Vui lòng xác nhận email (nếu có) rồi đăng nhập.',
         );
       }
 
@@ -147,7 +213,7 @@ class AuthRepository {
     required String address,
   }) async {
     try {
-      final res = await DioClient.dio.patch(
+      final res = await DioClient.dio.patch<dynamic>(
         '/users',
         queryParameters: {'user_id': 'eq.$userId'},
         data: {
@@ -163,7 +229,7 @@ class AuthRepository {
           (res.data as List).isNotEmpty) {
         final updated =
             UserModel.fromJson((res.data as List).first as Map<String, dynamic>);
-        await AuthSession.instance.saveSession(updated);
+        await AuthSession.instance.saveSession(updated, syncRemote: false);
         return ApiResult(
           success: true,
           data: updated,
@@ -176,42 +242,28 @@ class AuthRepository {
     }
   }
 
+  /// Gửi email khôi phục mật khẩu qua Supabase Auth (/auth/v1/recover)
   static Future<ApiResult<void>> resetPassword({
     required String identifier,
-    required String newPassword,
   }) async {
     try {
-      final cleanId = identifier.trim();
-      final quotedId = _quoteFilter(cleanId);
-      final findRes = await DioClient.dio.get(
-        '/users',
-        queryParameters: {
-          'or':
-              '(username.eq.$quotedId,email.eq.$quotedId,phone.eq.$quotedId)',
-          'select': 'user_id',
-          'limit': 1,
-        },
-      );
-      if (findRes.statusCode != 200 ||
-          findRes.data is! List ||
-          (findRes.data as List).isEmpty) {
+      final email = await _resolveEmail(identifier);
+      if (email == null || email.isEmpty) {
         return const ApiResult(
           success: false,
           message: 'Không tìm thấy tài khoản khớp với thông tin đã nhập.',
         );
       }
 
-      final userId =
-          ((findRes.data as List).first as Map<String, dynamic>)['user_id'];
-      await DioClient.dio.patch(
-        '/users',
-        queryParameters: {'user_id': 'eq.$userId'},
-        data: {'password': AppFormatters.md5Hash(newPassword)},
+      await DioClient.authDio.post<dynamic>(
+        '/recover',
+        data: {'email': email},
       );
 
-      return const ApiResult(
+      return ApiResult(
         success: true,
-        message: 'Đã đặt lại mật khẩu thành công. Bạn có thể đăng nhập ngay.',
+        message:
+            'Đã gửi liên kết đặt lại mật khẩu tới email $email. Vui lòng kiểm tra hộp thư.',
       );
     } catch (e) {
       return ApiResult(success: false, message: DioClient.extractError(e));
@@ -229,36 +281,46 @@ class AuthRepository {
         message: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
       );
     }
+    final user = AuthSession.instance.user;
+    if (user == null || user.email.isEmpty) {
+      return const ApiResult(
+        success: false,
+        message: 'Vui lòng đăng nhập lại trước khi đổi mật khẩu.',
+      );
+    }
+
     try {
-      final res = await DioClient.dio.get(
-        '/users',
-        queryParameters: {
-          'user_id': 'eq.$userId',
-          'select': 'user_id,password',
-          'limit': 1,
+      // Xác minh mật khẩu hiện tại trực tiếp qua Supabase Auth
+      final verifyRes = await DioClient.authDio.post<dynamic>(
+        '/token',
+        queryParameters: {'grant_type': 'password'},
+        data: {
+          'email': user.email,
+          'password': currentPassword,
         },
       );
-      if (res.statusCode != 200 ||
-          res.data is! List ||
-          (res.data as List).isEmpty) {
-        return const ApiResult(
-          success: false,
-          message: 'Không tìm thấy thông tin tài khoản.',
-        );
-      }
-
-      final row = (res.data as List).first as Map<String, dynamic>;
-      if (row['password'] != AppFormatters.md5Hash(currentPassword)) {
+      if (verifyRes.statusCode != 200 ||
+          verifyRes.data is! Map<String, dynamic>) {
         return const ApiResult(
           success: false,
           message: 'Mật khẩu hiện tại không chính xác.',
         );
       }
 
-      await DioClient.dio.patch(
-        '/users',
-        queryParameters: {'user_id': 'eq.$userId'},
-        data: {'password': AppFormatters.md5Hash(newPassword)},
+      final verifyData = verifyRes.data as Map<String, dynamic>;
+      final freshToken = verifyData['access_token'] as String? ??
+          AuthSession.instance.accessToken ??
+          '';
+      await AuthSession.instance.updateTokens(
+        accessToken: freshToken,
+        refreshToken: verifyData['refresh_token'] as String?,
+        expiresIn: (verifyData['expires_in'] as num?)?.toInt(),
+      );
+
+      await DioClient.authDio.put<dynamic>(
+        '/user',
+        data: {'password': newPassword},
+        options: Options(headers: {'Authorization': 'Bearer $freshToken'}),
       );
 
       return const ApiResult(
@@ -268,5 +330,18 @@ class AuthRepository {
     } catch (e) {
       return ApiResult(success: false, message: DioClient.extractError(e));
     }
+  }
+
+  static Future<void> logout() async {
+    final token = AuthSession.instance.accessToken;
+    if (token != null && token.isNotEmpty) {
+      try {
+        await DioClient.authDio.post<dynamic>(
+          '/logout',
+          options: Options(headers: {'Authorization': 'Bearer $token'}),
+        );
+      } catch (_) {}
+    }
+    await AuthSession.instance.logout();
   }
 }

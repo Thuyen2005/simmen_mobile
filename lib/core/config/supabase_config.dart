@@ -6,6 +6,7 @@ class SupabaseConfig {
   static const String storageBucket = 'products';
 
   static String get restBaseUrl => '$url/rest/v1';
+  static String get authBaseUrl => '$url/auth/v1';
   static String get storageBaseUrl => '$url/storage/v1';
 
   /// Đường dẫn ảnh công khai trên Supabase Storage cho mỗi sản phẩm

@@ -531,7 +531,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Center(
                     child: TextButton.icon(
                       onPressed: () async {
-                        await AuthSession.instance.logout();
+                        await AuthRepository.logout();
+                        if (!mounted) return;
                         setState(() {
                           _orders = [];
                           _lastLoadedUserId = null;
@@ -972,9 +973,9 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
             TextFormField(
               controller: _newCtrl,
               obscureText: _obscureNew,
-              validator: AppValidators.password,
+              validator: (v) => AppValidators.password(v, minLength: 6),
               decoration: InputDecoration(
-                labelText: 'Mật khẩu mới *',
+                labelText: 'Mật khẩu mới (tối thiểu 6 ký tự) *',
                 suffixIcon: IconButton(
                   icon: Icon(
                     _obscureNew ? AppIcons.eyeOff : AppIcons.eye,

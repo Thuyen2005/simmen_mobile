@@ -6,7 +6,7 @@ import 'package:simmen_mobile/features/splash/screens/splash_screen.dart';
 import 'package:simmen_mobile/features/wishlist/services/wishlist_controller.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized();// cầu nối flutter với hdh
   await Future.wait([
     AuthSession.instance.init(),
     CartController.instance.init(),

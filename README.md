@@ -44,13 +44,18 @@ lib/
 
 ---
 
-## Cơ sở dữ liệu Supabase (`supabase/simmen_supabase.sql`)
+## Cơ sở dữ liệu & Bảo mật Supabase (`supabase/`)
 
-- **5 bảng cốt lõi chuẩn 3NF**: `categories`, `products` (36 sản phẩm nam thực tế), `users`, `orders`, `order_details`.
-- **Views**: `view_order_details`, `view_daily_revenue`.
+- **8 bảng PostgreSQL**: `categories`, `products` (kèm `size_stocks` JSONB & `images` JSONB), `users` (liên kết `auth.users` qua `auth_uid`), `orders`, `order_details`, `user_wishlists`, `user_cart_items`, `product_reviews`.
+- **Views**: `view_order_details`, `view_daily_revenue`, `view_product_reviews` (`security_invoker = true` kế thừa RLS).
+- **Xác thực JWT + Dio Interceptor + RLS (`supabase/simmen_auth_rls_v3.sql`)**:
+  - Đăng nhập/Đăng ký/Đổi & Khôi phục mật khẩu qua **Supabase Auth (`/auth/v1`)** cấp JWT cá nhân (`access_token` + `refresh_token`).
+  - `DioClient` gắn `InterceptorsWrapper` tự động chèn `Authorization: Bearer <access_token>` cho mọi request cá nhân và tự refresh token khi gặp `401`.
+  - Bật **Row Level Security (RLS)** toàn bộ bảng & Storage bucket `products` (chỉ Admin `role = 1` mới sửa sản phẩm/duyệt đơn/upload ảnh; khách hàng chỉ truy cập dữ liệu của chính mình).
 - **PostgreSQL RPC Transaction**:
-  - `create_order(...)`: Kiểm tra tồn kho, tạo đơn hàng, chi tiết đơn và trừ tồn kho nguyên tử.
-  - `cancel_order(...)`: Huỷ đơn ở trạng thái `Đơn mới` và tự động hoàn trả số lượng về kho.
+  - `resolve_login_email(identifier)`: Tra cứu email theo `username` / `SĐT` / `email` khi đăng nhập mà không mở quyền đọc bảng `users`.
+  - `create_order(...)`: Kiểm tra tồn kho tổng & từng size, tự tính tiền server, trừ kho nguyên tử và kiểm tra danh tính `auth.uid()`.
+  - `cancel_order(...)`: Huỷ đơn ở trạng thái `Đơn mới` đúng chủ sở hữu và tự động hoàn trả số lượng về kho theo đúng size.
 - **Supabase Storage (Bucket `products`)**:
   - Toàn bộ 36 ảnh sản phẩm (`smn_01.jpg`–`smn_36.jpg`) được lưu trên Supabase Storage và phân phối qua Public URL kết hợp `CachedNetworkImage` (`AppImage`, fallback an toàn về `assets/images/products/default.jpg`).
   - Tích hợp sẵn [StorageService](lib/core/network/storage_service.dart) (`uploadProductImage` / `deleteProductImage`) để mở rộng quản trị sản phẩm.

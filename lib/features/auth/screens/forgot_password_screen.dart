@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:simmen_mobile/core/constants/app_colors.dart';
-import 'package:simmen_mobile/core/constants/app_icons.dart';
 import 'package:simmen_mobile/core/constants/app_spacing.dart';
 import 'package:simmen_mobile/core/theme/app_typography.dart';
 import 'package:simmen_mobile/core/utils/validators.dart';
 import 'package:simmen_mobile/features/auth/data/auth_repository.dart';
 
-/// Màn hình Đặt lại mật khẩu
+/// Màn hình Khôi phục mật khẩu qua email xác thực của Supabase Auth
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
@@ -17,14 +16,11 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _identifierController = TextEditingController();
-  final _newPasswordController = TextEditingController();
-  bool _obscure = true;
   bool _isLoading = false;
 
   @override
   void dispose() {
     _identifierController.dispose();
-    _newPasswordController.dispose();
     super.dispose();
   }
 
@@ -34,7 +30,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     final result = await AuthRepository.resetPassword(
       identifier: _identifierController.text,
-      newPassword: _newPasswordController.text,
     );
 
     if (!mounted) return;
@@ -67,7 +62,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Nhập Email, Số điện thoại hoặc Tên đăng nhập đã đăng ký để thiết lập mật khẩu mới.',
+                'Nhập Email, Số điện thoại hoặc Tên đăng nhập đã đăng ký. Hệ thống sẽ gửi liên kết đặt lại mật khẩu về email của bạn.',
                 style: TextStyle(color: AppColors.textSecondary, height: 1.5),
               ),
               const SizedBox(height: 20),
@@ -77,22 +72,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     AppValidators.requiredField(v, 'thông tin tài khoản'),
                 decoration: const InputDecoration(
                   labelText: 'Email / SĐT / Tên đăng nhập *',
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _newPasswordController,
-                obscureText: _obscure,
-                validator: (v) => AppValidators.password(v, minLength: 3),
-                decoration: InputDecoration(
-                  labelText: 'Mật khẩu mới *',
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscure ? AppIcons.eyeOff : AppIcons.eye,
-                      size: 20,
-                    ),
-                    onPressed: () => setState(() => _obscure = !_obscure),
-                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -109,7 +88,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             color: Colors.white,
                           ),
                         )
-                      : const Text('ĐẶT LẠI MẬT KHẨU'),
+                      : const Text('GỬI LIÊN KẾT ĐẶT LẠI'),
                 ),
               ),
             ],

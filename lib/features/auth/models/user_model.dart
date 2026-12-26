@@ -1,6 +1,7 @@
-/// Model người dùng (khớp bảng public.users trên Supabase)
+/// Model người dùng (khớp bảng public.users trên Supabase, liên kết auth.users qua authUid)
 class UserModel {
   final int userId;
+  final String? authUid;
   final String username;
   final String fullName;
   final String phone;
@@ -14,6 +15,7 @@ class UserModel {
 
   const UserModel({
     required this.userId,
+    this.authUid,
     required this.username,
     required this.fullName,
     this.phone = '',
@@ -27,6 +29,7 @@ class UserModel {
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       userId: (json['user_id'] as num?)?.toInt() ?? 0,
+      authUid: json['auth_uid'] as String?,
       username: json['username'] as String? ?? '',
       fullName: json['full_name'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
@@ -42,6 +45,7 @@ class UserModel {
 
   Map<String, dynamic> toJson() => {
         'user_id': userId,
+        if (authUid != null) 'auth_uid': authUid,
         'username': username,
         'full_name': fullName,
         'phone': phone,
@@ -53,6 +57,7 @@ class UserModel {
       };
 
   UserModel copyWith({
+    String? authUid,
     String? fullName,
     String? phone,
     String? email,
@@ -60,6 +65,7 @@ class UserModel {
   }) {
     return UserModel(
       userId: userId,
+      authUid: authUid ?? this.authUid,
       username: username,
       fullName: fullName ?? this.fullName,
       phone: phone ?? this.phone,

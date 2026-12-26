@@ -356,15 +356,97 @@ void main() {
     });
   });
 
-  group('Repository tests with mocked Dio', () {
-    test('AuthRepository.login xử lý thành công, sai mật khẩu và tài khoản khóa', () async {
+  group('Repository & JWT Interceptor tests with mocked Dio', () {
+    test('DioClient Interceptor tự gắn publishableKey khi chưa login và JWT khi đã login', () async {
+      String? seenAuthHeader;
       DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        seenAuthHeader = options.headers['Authorization']?.toString();
+        return _jsonResponse([]);
+      });
+
+      await DioClient.dio.get<dynamic>('/products');
+      expect(seenAuthHeader, 'Bearer ${SupabaseConfig.publishableKey}');
+
+      await AuthSession.instance.saveSession(
+        const UserModel(
+          userId: 2,
+          authUid: 'uid-thuyen',
+          username: 'thuyen',
+          fullName: 'Hoàng Thuyên',
+        ),
+        accessToken: 'jwt-user-token-123',
+        refreshToken: 'refresh-token-123',
+        expiresIn: 3600,
+        syncRemote: false,
+      );
+
+      await DioClient.dio.get<dynamic>('/orders');
+      expect(seenAuthHeader, 'Bearer jwt-user-token-123');
+    });
+
+    test('DioClient Interceptor tự làm mới JWT khi gặp 401 và gọi lại request', () async {
+      await AuthSession.instance.saveSession(
+        const UserModel(
+          userId: 2,
+          authUid: 'uid-thuyen',
+          username: 'thuyen',
+          fullName: 'Hoàng Thuyên',
+        ),
+        accessToken: 'expired-jwt',
+        refreshToken: 'valid-refresh-token',
+        expiresIn: 3600,
+        syncRemote: false,
+      );
+
+      int orderAttempts = 0;
+      DioClient.authDio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/token' &&
+            options.queryParameters['grant_type'] == 'refresh_token') {
+          return _jsonResponse({
+            'access_token': 'fresh-jwt-999',
+            'refresh_token': 'new-refresh-999',
+            'expires_in': 3600,
+          });
+        }
+        return _jsonResponse({}, statusCode: 400);
+      });
+
+      DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/orders') {
+          orderAttempts++;
+          if (orderAttempts == 1) {
+            return _jsonResponse({'message': 'JWT expired'}, statusCode: 401);
+          }
+          expect(options.headers['Authorization'], 'Bearer fresh-jwt-999');
+          return _jsonResponse([
+            {'order_id': 1}
+          ]);
+        }
+        return _jsonResponse([]);
+      });
+
+      final res = await DioClient.dio.get<dynamic>('/orders');
+      expect(res.statusCode, 200);
+      expect(orderAttempts, 2);
+      expect(AuthSession.instance.accessToken, 'fresh-jwt-999');
+    });
+
+    test('AuthRepository.login xử lý thành công qua Supabase Auth JWT, sai mật khẩu và tài khoản khóa', () async {
+      String? usersAuthHeader;
+      DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/rpc/resolve_login_email') {
+          final id = (options.data as Map)['p_identifier'];
+          if (id == 'thuyen') return _jsonResponse('thuyen@gmail.com');
+          if (id == 'khachkhoa') return _jsonResponse('khachkhoa@gmail.com');
+          return _jsonResponse(null);
+        }
         if (options.path == '/users') {
+          usersAuthHeader = options.headers['Authorization']?.toString();
           return _jsonResponse([
             {
               'user_id': 2,
+              'auth_uid': 'uid-2',
               'username': 'thuyen',
-              'password': AppFormatters.md5Hash('123'),
               'full_name': 'Hoàng Thuyên',
               'phone': '0349901691',
               'email': 'thuyen@gmail.com',
@@ -377,31 +459,46 @@ void main() {
         return _jsonResponse([]);
       });
 
+      DioClient.authDio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/token') {
+          final body = options.data as Map;
+          if (body['email'] == 'thuyen@gmail.com' && body['password'] == '123') {
+            return _jsonResponse({
+              'access_token': 'jwt-thuyen-abc',
+              'refresh_token': 'ref-thuyen-abc',
+              'expires_in': 3600,
+              'user': {'id': 'uid-2', 'email': 'thuyen@gmail.com'},
+            });
+          }
+          return _jsonResponse(
+            {'error_description': 'Invalid login credentials'},
+            statusCode: 400,
+          );
+        }
+        return _jsonResponse({});
+      });
+
       final wrongPass = await AuthRepository.login(
         identifier: 'thuyen',
         password: 'wrong',
       );
       expect(wrongPass.success, isFalse);
+      expect(wrongPass.message, contains('không chính xác'));
 
       final ok = await AuthRepository.login(
         identifier: 'thuyen',
         password: '123',
       );
       expect(ok.success, isTrue);
+      expect(usersAuthHeader, 'Bearer jwt-thuyen-abc');
       expect(AuthSession.instance.user?.username, 'thuyen');
+      expect(AuthSession.instance.accessToken, 'jwt-thuyen-abc');
 
       DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
-        if (options.path == '/users') {
-          return _jsonResponse([
-            {
-              'user_id': 5,
-              'username': 'khachkhoa',
-              'password': AppFormatters.md5Hash('123'),
-              'full_name': 'Khách khóa',
-              'role': 0,
-              'active': false,
-            }
-          ]);
+        if (options.path == '/rpc/resolve_login_email') {
+          return _jsonResponse({
+            'message': 'Tài khoản của bạn đang bị khóa. Vui lòng liên hệ SIMMEN.',
+          }, statusCode: 400);
         }
         return _jsonResponse([]);
       });
@@ -412,6 +509,78 @@ void main() {
       );
       expect(locked.success, isFalse);
       expect(locked.message, contains('bị khóa'));
+    });
+
+    test('AuthRepository.register, changePassword & resetPassword gọi đúng Supabase Auth endpoints', () async {
+      DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/rpc/resolve_login_email') {
+          final id = (options.data as Map)['p_identifier'];
+          if (id == 'thuyen') return _jsonResponse('thuyen@gmail.com');
+          return _jsonResponse(null);
+        }
+        if (options.path == '/users') {
+          return _jsonResponse([
+            {
+              'user_id': 10,
+              'auth_uid': 'uid-10',
+              'username': 'newguy',
+              'full_name': 'Nguyễn Mới',
+              'phone': '0901234567',
+              'email': 'newguy@gmail.com',
+              'role': 0,
+              'active': true,
+            }
+          ]);
+        }
+        return _jsonResponse([]);
+      });
+
+      DioClient.authDio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/signup') {
+          return _jsonResponse({
+            'access_token': 'jwt-newguy',
+            'refresh_token': 'ref-newguy',
+            'expires_in': 3600,
+            'user': {'id': 'uid-10', 'email': 'newguy@gmail.com'},
+          });
+        }
+        if (options.path == '/token') {
+          return _jsonResponse({
+            'access_token': 'jwt-verified',
+            'refresh_token': 'ref-verified',
+            'expires_in': 3600,
+          });
+        }
+        if (options.path == '/user' && options.method == 'PUT') {
+          expect(options.headers['Authorization'], 'Bearer jwt-verified');
+          return _jsonResponse({'id': 'uid-10'});
+        }
+        if (options.path == '/recover') {
+          return _jsonResponse({});
+        }
+        return _jsonResponse({});
+      });
+
+      final regRes = await AuthRepository.register(
+        username: 'newguy',
+        password: 'password123',
+        fullName: 'Nguyễn Mới',
+        phone: '0901234567',
+        email: 'newguy@gmail.com',
+      );
+      expect(regRes.success, isTrue);
+      expect(AuthSession.instance.accessToken, 'jwt-newguy');
+
+      final chgRes = await AuthRepository.changePassword(
+        userId: 10,
+        currentPassword: 'password123',
+        newPassword: 'newpassword123',
+      );
+      expect(chgRes.success, isTrue);
+
+      final resetRes = await AuthRepository.resetPassword(identifier: 'thuyen');
+      expect(resetRes.success, isTrue);
+      expect(resetRes.message, contains('thuyen@gmail.com'));
     });
 
     test('CatalogRepository.getProducts và getCategories parse dữ liệu mock Dio', () async {
@@ -579,12 +748,15 @@ void main() {
       tester,
     ) async {
       DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/rpc/resolve_login_email') {
+          return _jsonResponse('thuyen@gmail.com');
+        }
         if (options.path == '/users') {
           return _jsonResponse([
             {
               'user_id': 2,
+              'auth_uid': 'uid-2',
               'username': 'thuyen',
-              'password': AppFormatters.md5Hash('123'),
               'full_name': 'Hoàng Thuyên',
               'phone': '0349901691',
               'email': 'thuyen@gmail.com',
@@ -595,6 +767,18 @@ void main() {
           ]);
         }
         return _jsonResponse([]);
+      });
+
+      DioClient.authDio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/token') {
+          return _jsonResponse({
+            'access_token': 'jwt-widget-login',
+            'refresh_token': 'ref-widget-login',
+            'expires_in': 3600,
+            'user': {'id': 'uid-2', 'email': 'thuyen@gmail.com'},
+          });
+        }
+        return _jsonResponse({});
       });
 
       bool? poppedResult;

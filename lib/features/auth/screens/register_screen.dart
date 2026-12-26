@@ -5,6 +5,7 @@ import 'package:simmen_mobile/core/constants/app_spacing.dart';
 import 'package:simmen_mobile/core/utils/validators.dart';
 import 'package:simmen_mobile/core/widgets/simmen_logo.dart';
 import 'package:simmen_mobile/features/auth/data/auth_repository.dart';
+import 'package:simmen_mobile/features/auth/services/auth_session.dart';
 
 /// Màn hình Đăng ký tài khoản mới
 class RegisterScreen extends StatefulWidget {
@@ -59,7 +60,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           backgroundColor: AppColors.ink,
         ),
       );
-      Navigator.pop(context, true);
+      Navigator.pop(context, AuthSession.instance.isLoggedIn);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -132,9 +133,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _passwordController,
                 obscureText: _obscure,
-                validator: (v) => AppValidators.password(v, minLength: 3),
+                validator: (v) => AppValidators.password(v, minLength: 6),
                 decoration: InputDecoration(
-                  labelText: 'Mật khẩu *',
+                  labelText: 'Mật khẩu (tối thiểu 6 ký tự) *',
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscure ? AppIcons.eyeOff : AppIcons.eye,

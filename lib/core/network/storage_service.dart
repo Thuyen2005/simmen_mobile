@@ -7,18 +7,21 @@ import 'package:simmen_mobile/core/network/dio_client.dart';
 class StorageService {
   StorageService._();
 
-  static final Dio _dio = Dio(
-    BaseOptions(
-      baseUrl: SupabaseConfig.storageBaseUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 20),
-      headers: {
-        'apikey': SupabaseConfig.publishableKey,
-        'Authorization': 'Bearer ${SupabaseConfig.publishableKey}',
-      },
-    ),
-  );
+  static final Dio _dio = _createStorageDio();
 
+  static Dio _createStorageDio() {
+    final instance = Dio(
+      BaseOptions(
+        baseUrl: SupabaseConfig.storageBaseUrl,
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 20),
+        headers: {'apikey': SupabaseConfig.publishableKey},
+      ),
+    );
+    instance.interceptors.add(DioClient.createAuthInterceptor(retryDio: instance));
+    return instance;
+  }
+//Làm sạch tên file
   static String _sanitizeFileName(String fileName) {
     final cleaned = fileName.trim().split('/').last.split('\\').last;
     return cleaned.isEmpty
