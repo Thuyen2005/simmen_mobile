@@ -595,6 +595,12 @@ CREATE POLICY "Reviews own update"
     USING (user_id = public.current_user_id())
     WITH CHECK (user_id = public.current_user_id());
 
+DROP POLICY IF EXISTS "Reviews admin delete" ON public.product_reviews;
+CREATE POLICY "Reviews admin delete"
+    ON public.product_reviews FOR DELETE
+    TO authenticated
+    USING (public.is_admin());
+
 -- 9. Phân quyền tối thiểu theo role anon / authenticated
 REVOKE ALL ON public.users FROM anon;
 REVOKE ALL ON public.orders FROM anon;

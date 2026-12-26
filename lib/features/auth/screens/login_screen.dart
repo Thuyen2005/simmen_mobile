@@ -49,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Chào mừng ${result.data?.fullName ?? ''} quay trở lại!'),
-          backgroundColor: AppColors.ink,
+          backgroundColor: context.colors.ink,
         ),
       );
       if (widget.popOnSuccess && Navigator.canPop(context)) {
@@ -74,9 +74,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
       appBar: AppBar(
-        title: const SimmenLogo(fontSize: 17),
+        title: SimmenLogo(fontSize: 17, color: colors.ink),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1),
@@ -90,7 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 12),
-              const Center(child: SimmenMark(size: 32)),
+              Center(child: SimmenMark(size: 32, color: colors.ink)),
               const SizedBox(height: 16),
               const Text(
                 'ĐĂNG NHẬP',
@@ -102,22 +103,22 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Đăng nhập để quản lý đơn hàng và tích lũy ưu đãi thành viên.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                   height: 1.4,
                 ),
               ),
               const SizedBox(height: 28),
-              const Text(
+              Text(
                 'Email / Số điện thoại / Tên đăng nhập *',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -131,12 +132,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 'Mật khẩu *',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -164,11 +165,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: () {
                     AppPageRoute.push(context, const ForgotPasswordScreen());
                   },
-                  child: const Text(
+                  child: Text(
                     'Quên mật khẩu?',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: colors.textSecondary,
                       decoration: TextDecoration.underline,
                     ),
                   ),
@@ -180,12 +181,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _handleLogin,
                   child: _isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: colors.onInk,
                           ),
                         )
                       : const Text('ĐĂNG NHẬP'),
@@ -195,9 +196,9 @@ class _LoginScreenState extends State<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
+                  Text(
                     'Chưa có tài khoản? ',
-                    style: TextStyle(color: AppColors.textSecondary),
+                    style: TextStyle(color: colors.textSecondary),
                   ),
                   GestureDetector(
                     onTap: () async {
@@ -237,15 +238,15 @@ class _LoginScreenState extends State<LoginScreen> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.pureWhite,
-                          border: Border.all(color: AppColors.hairline),
+                          color: colors.surface,
+                          border: Border.all(color: colors.hairline),
                           borderRadius: BorderRadius.circular(2),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Khách: thuyen / 123',
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                         ),
                       ),
@@ -258,15 +259,15 @@ class _LoginScreenState extends State<LoginScreen> {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.pureWhite,
-                          border: Border.all(color: AppColors.hairline),
+                          color: colors.surface,
+                          border: Border.all(color: colors.hairline),
                           borderRadius: BorderRadius.circular(2),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Admin: admin / 123',
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                         ),
                       ),

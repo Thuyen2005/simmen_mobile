@@ -45,7 +45,7 @@ class AppImage extends StatelessWidget {
           placeholder: (context, url) => Container(
             width: width,
             height: height,
-            color: AppColors.studioGray,
+            color: context.colors.subtle,
           ),
           errorWidget: (context, url, error) => Image.asset(
             'assets/images/products/default.jpg',

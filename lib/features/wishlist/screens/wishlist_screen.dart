@@ -80,8 +80,9 @@ class _WishlistScreenState extends State<WishlistScreen> {
           );
         }
 
+        final colors = context.colors;
         return RefreshIndicator(
-          color: AppColors.ink,
+          color: colors.ink,
           onRefresh: () => _loadProducts(forceRefresh: true),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,9 +91,9 @@ class _WishlistScreenState extends State<WishlistScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: Text(
                   '${likedProducts.length} sản phẩm đã lưu',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

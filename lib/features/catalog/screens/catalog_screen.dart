@@ -140,11 +140,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
     String tempPrice = _priceRange;
     bool tempInStock = _inStockOnly;
 
+    final colors = context.colors;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.pureWhite,
+      backgroundColor: colors.surface,
       builder: (ctx) {
+        final sheetColors = ctx.colors;
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
             return SafeArea(
@@ -173,10 +175,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               tempInStock = false;
                             });
                           },
-                          child: const Text(
+                          child: Text(
                             'Đặt lại',
                             style: TextStyle(
-                              color: AppColors.textSecondary,
+                              color: sheetColors.textSecondary,
                               decoration: TextDecoration.underline,
                             ),
                           ),
@@ -184,13 +186,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       ],
                     ),
                     const Divider(height: 18),
-                    const Text(
+                    Text(
                       'SẮP XẾP THEO',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.8,
-                        color: AppColors.textSecondary,
+                        color: sheetColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -198,24 +200,24 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        _sheetPill('Mới nhất', tempSort == 'NEWEST',
+                        _sheetPill(ctx, 'Mới nhất', tempSort == 'NEWEST',
                             () => setSheetState(() => tempSort = 'NEWEST')),
-                        _sheetPill('Giá tăng dần', tempSort == 'PRICE_ASC',
+                        _sheetPill(ctx, 'Giá tăng dần', tempSort == 'PRICE_ASC',
                             () => setSheetState(() => tempSort = 'PRICE_ASC')),
-                        _sheetPill('Giá giảm dần', tempSort == 'PRICE_DESC',
+                        _sheetPill(ctx, 'Giá giảm dần', tempSort == 'PRICE_DESC',
                             () => setSheetState(() => tempSort = 'PRICE_DESC')),
-                        _sheetPill('Giảm sâu nhất', tempSort == 'DISCOUNT_DESC',
+                        _sheetPill(ctx, 'Giảm sâu nhất', tempSort == 'DISCOUNT_DESC',
                             () => setSheetState(() => tempSort = 'DISCOUNT_DESC')),
                       ],
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       'KHOẢNG GIÁ',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.8,
-                        color: AppColors.textSecondary,
+                        color: sheetColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -223,20 +225,21 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        _sheetPill('Tất cả', tempPrice == 'ALL',
+                        _sheetPill(ctx, 'Tất cả', tempPrice == 'ALL',
                             () => setSheetState(() => tempPrice = 'ALL')),
-                        _sheetPill('Dưới 400k', tempPrice == 'UNDER_400',
+                        _sheetPill(ctx, 'Dưới 400k', tempPrice == 'UNDER_400',
                             () => setSheetState(() => tempPrice = 'UNDER_400')),
-                        _sheetPill('400k - 700k', tempPrice == '400_700',
+                        _sheetPill(ctx, '400k - 700k', tempPrice == '400_700',
                             () => setSheetState(() => tempPrice = '400_700')),
-                        _sheetPill('Trên 700k', tempPrice == 'OVER_700',
+                        _sheetPill(ctx, 'Trên 700k', tempPrice == 'OVER_700',
                             () => setSheetState(() => tempPrice = 'OVER_700')),
                       ],
                     ),
                     const SizedBox(height: 14),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      activeThumbColor: AppColors.ink,
+                      activeThumbColor: sheetColors.onInk,
+                      activeTrackColor: sheetColors.ink,
                       title: const Text(
                         'Chỉ hiển thị sản phẩm còn hàng',
                         style: TextStyle(
@@ -272,15 +275,21 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  Widget _sheetPill(String label, bool selected, VoidCallback onTap) {
+  Widget _sheetPill(
+    BuildContext context,
+    String label,
+    bool selected,
+    VoidCallback onTap,
+  ) {
+    final colors = context.colors;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? AppColors.ink : AppColors.pureWhite,
+          color: selected ? colors.ink : colors.surface,
           border: Border.all(
-            color: selected ? AppColors.ink : AppColors.hairline,
+            color: selected ? colors.ink : colors.hairline,
           ),
           borderRadius: BorderRadius.circular(2),
         ),
@@ -289,7 +298,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
-            color: selected ? AppColors.pureWhite : AppColors.textPrimary,
+            color: selected ? colors.onInk : colors.textPrimary,
           ),
         ),
       ),
@@ -298,13 +307,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final content = Column(
       children: [
         // Thanh lọc danh mục ngang kiểu underline
         Container(
           width: double.infinity,
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.hairline)),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: colors.hairline)),
           ),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -365,9 +375,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
             children: [
               Text(
                 '${_visibleProducts.length} sản phẩm',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -379,14 +389,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   decoration: BoxDecoration(
                     border: Border.all(
                       color: _activeFilterCount > 0
-                          ? AppColors.ink
-                          : AppColors.hairline,
+                          ? colors.ink
+                          : colors.hairline,
                     ),
                     borderRadius: BorderRadius.circular(2),
                   ),
                   child: Row(
                     children: [
-                      const Icon(AppIcons.filter, size: 15, color: AppColors.ink),
+                      Icon(AppIcons.filter, size: 15, color: colors.ink),
                       const SizedBox(width: 6),
                       Text(
                         _activeFilterCount > 0
@@ -433,7 +443,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       },
                     )
                   : RefreshIndicator(
-                      color: AppColors.ink,
+                      color: colors.ink,
                       onRefresh: () => _loadData(forceRefresh: true),
                       child: GridView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
@@ -492,6 +502,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Widget _filterButton(String label, bool selected, VoidCallback onTap) {
+    final colors = context.colors;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -501,7 +512,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: selected ? AppColors.ink : Colors.transparent,
+              color: selected ? colors.ink : Colors.transparent,
               width: 1.8,
             ),
           ),
@@ -511,7 +522,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-            color: selected ? AppColors.ink : AppColors.textSecondary,
+            color: selected ? colors.ink : colors.textSecondary,
           ),
         ),
       ),

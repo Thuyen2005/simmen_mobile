@@ -5,13 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simmen_mobile/core/config/supabase_config.dart';
+import 'package:simmen_mobile/core/constants/app_colors.dart';
 import 'package:simmen_mobile/core/constants/brand_info.dart';
 import 'package:simmen_mobile/core/network/dio_client.dart';
+import 'package:simmen_mobile/core/theme/app_theme.dart';
+import 'package:simmen_mobile/core/theme/theme_controller.dart';
 import 'package:simmen_mobile/core/utils/formatters.dart';
 import 'package:simmen_mobile/core/utils/validators.dart';
 import 'package:simmen_mobile/core/widgets/app_image.dart';
 import 'package:simmen_mobile/core/widgets/simmen_logo.dart';
 import 'package:simmen_mobile/features/admin/data/admin_repository.dart';
+import 'package:simmen_mobile/features/admin/screens/admin_dashboard_screen.dart';
 import 'package:simmen_mobile/features/auth/data/auth_repository.dart';
 import 'package:simmen_mobile/features/auth/models/user_model.dart';
 import 'package:simmen_mobile/features/auth/screens/login_screen.dart';
@@ -24,6 +28,7 @@ import 'package:simmen_mobile/features/catalog/models/product_review.dart';
 import 'package:simmen_mobile/features/orders/data/order_repository.dart';
 import 'package:simmen_mobile/features/orders/models/order_model.dart';
 import 'package:simmen_mobile/features/orders/screens/checkout_screen.dart';
+import 'package:simmen_mobile/features/profile/screens/profile_screen.dart';
 import 'package:simmen_mobile/features/wishlist/services/wishlist_controller.dart';
 
 typedef MockRouteHandler = Future<ResponseBody> Function(RequestOptions options);
@@ -65,6 +70,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     DioClient.reset();
     CatalogRepository.invalidateProductsCache();
+    CatalogRepository.invalidateCategoriesCache();
+    await ThemeController.instance.setThemeMode(ThemeMode.light);
     AppImage.networkImageBuilder = (_, url, width, height, __) => SizedBox(
           key: ValueKey('mock_net_img_$url'),
           width: width,
@@ -716,6 +723,127 @@ void main() {
       expect(CartController.instance.totalCount, 2);
       expect(CartController.instance.items.value.first.product.productName, 'Áo Polo Remote');
     });
+
+    test('ThemeController chuyển đổi & lưu chế độ Sáng/Tối qua SharedPreferences', () async {
+      await ThemeController.instance.init();
+      expect(ThemeController.instance.themeMode.value, ThemeMode.light);
+      expect(ThemeController.instance.isDark, isFalse);
+
+      await ThemeController.instance.toggle();
+      expect(ThemeController.instance.themeMode.value, ThemeMode.dark);
+      expect(ThemeController.instance.isDark, isTrue);
+
+      await ThemeController.instance.setThemeMode(ThemeMode.light);
+      expect(ThemeController.instance.themeMode.value, ThemeMode.light);
+      await ThemeController.instance.setThemeMode(ThemeMode.dark);
+
+      // Giả lập khởi động lại app: init() phải đọc lại 'dark' từ SharedPreferences
+      await ThemeController.instance.init();
+      expect(ThemeController.instance.themeMode.value, ThemeMode.dark);
+    });
+
+    test('AdminRepository hỗ trợ CRUD danh mục, doanh thu ngày & kiểm duyệt đánh giá', () async {
+      final adapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/categories' && options.method == 'POST') {
+          return _jsonResponse([
+            {
+              'category_id': 9,
+              'category_name': 'Phụ kiện da',
+              'description': 'Thắt lưng & ví',
+              'group_type': 'BOTTOMS',
+            }
+          ], statusCode: 201);
+        }
+        if (options.path == '/categories' && options.method == 'PATCH') {
+          return _jsonResponse([
+            {
+              'category_id': 9,
+              'category_name': 'Phụ kiện cao cấp',
+              'description': 'Thắt lưng & ví da',
+              'group_type': 'BOTTOMS',
+            }
+          ]);
+        }
+        if (options.path == '/categories' && options.method == 'DELETE') {
+          if (options.queryParameters['category_id'] == 'eq.1') {
+            return _jsonResponse(
+              {
+                'code': '23503',
+                'message':
+                    'update or delete on table "categories" violates foreign key constraint "products_category_id_fkey"',
+              },
+              statusCode: 409,
+            );
+          }
+          return _jsonResponse([], statusCode: 204);
+        }
+        if (options.path == '/view_daily_revenue') {
+          return _jsonResponse([
+            {
+              'revenue_date': '2026-12-26',
+              'completed_orders': 3,
+              'daily_revenue': 1750000,
+            }
+          ]);
+        }
+        if (options.path == '/view_product_reviews') {
+          return _jsonResponse([
+            {
+              'review_id': 12,
+              'product_id': 1,
+              'user_id': 2,
+              'order_id': 88,
+              'rating': 5,
+              'comment': 'Form đẹp, vải mát',
+              'created_at': '2026-12-26T10:00:00Z',
+              'full_name': 'Hoàng Thuyên',
+              'username': 'thuyen',
+            }
+          ]);
+        }
+        if (options.path == '/product_reviews' && options.method == 'DELETE') {
+          return _jsonResponse([], statusCode: 204);
+        }
+        return _jsonResponse([]);
+      });
+      DioClient.dio.httpClientAdapter = adapter;
+
+      final createRes = await AdminRepository.saveCategory(
+        categoryName: 'Phụ kiện da',
+        description: 'Thắt lưng & ví',
+        groupType: 'BOTTOMS',
+      );
+      expect(createRes.success, isTrue);
+      expect(createRes.data?.categoryId, 9);
+
+      final editRes = await AdminRepository.saveCategory(
+        categoryId: 9,
+        categoryName: 'Phụ kiện cao cấp',
+        description: 'Thắt lưng & ví da',
+        groupType: 'BOTTOMS',
+      );
+      expect(editRes.success, isTrue);
+      expect(editRes.data?.categoryName, 'Phụ kiện cao cấp');
+
+      final fkFailRes = await AdminRepository.deleteCategory(1);
+      expect(fkFailRes.success, isFalse);
+      expect(fkFailRes.message, contains('đang có sản phẩm'));
+
+      final delCatRes = await AdminRepository.deleteCategory(9);
+      expect(delCatRes.success, isTrue);
+
+      final revenues = await AdminRepository.getDailyRevenue();
+      expect(revenues.length, 1);
+      expect(revenues.first.completedOrders, 3);
+      expect(revenues.first.dailyRevenue, 1750000);
+
+      final reviews = await AdminRepository.getAllReviews();
+      expect(reviews.length, 1);
+      expect(reviews.first.reviewId, 12);
+
+      final delRevRes = await AdminRepository.deleteReview(12);
+      expect(delRevRes.success, isTrue);
+    });
   });
 
   group('Widget tests', () {
@@ -881,6 +1009,158 @@ void main() {
         expect(find.text('QUÉT MÃ VIETQR ĐỂ THANH TOÁN'), findsOneWidget);
         expect(find.text('Nội dung CK: SIMMEN DH88'), findsOneWidget);
         expect(CartController.instance.items.value, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'ProfileScreen chuyển đổi Dark Mode và cập nhật nền tối tức thì',
+      timeout: const Timeout(Duration(seconds: 15)),
+      (tester) async {
+        await tester.pumpWidget(
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: ThemeController.instance.themeMode,
+            builder: (context, mode, _) => MaterialApp(
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              themeMode: mode,
+              home: const ProfileScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(ThemeController.instance.isDark, isFalse);
+        final lightScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+        expect(
+          Theme.of(tester.element(find.byType(ProfileScreen))).scaffoldBackgroundColor,
+          AppColors.canvas,
+        );
+        expect(lightScaffold, isNotNull);
+
+        await tester.tap(find.byTooltip('Chuyển giao diện tối'));
+        await tester.pumpAndSettle();
+
+        expect(ThemeController.instance.isDark, isTrue);
+        expect(
+          Theme.of(tester.element(find.byType(ProfileScreen))).scaffoldBackgroundColor,
+          AppColors.darkCanvas,
+        );
+      },
+    );
+
+    testWidgets(
+      'AdminDashboardScreen bảo vệ quyền Admin & hiển thị tab Danh mục, Doanh thu, Đánh giá',
+      timeout: const Timeout(Duration(seconds: 15)),
+      (tester) async {
+        // 1. Tài khoản thường bị chặn ngay ở UI guard
+        await tester.runAsync(() async {
+          await AuthSession.instance.saveSession(
+            const UserModel(
+              userId: 2,
+              username: 'thuyen',
+              fullName: 'Hoàng Thuyên',
+              role: 0,
+            ),
+          );
+        });
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const AdminDashboardScreen(
+              key: ValueKey('admin_dashboard_guest'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Không có quyền truy cập'), findsOneWidget);
+
+        // 2. Tài khoản Admin tải đủ Đơn hàng, Sản phẩm, Danh mục, Doanh thu, Đánh giá
+        DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+          if (options.path == '/categories') {
+            return _jsonResponse([
+              {
+                'category_id': 1,
+                'category_name': 'Áo Polo Nam',
+                'description': 'Thoáng mát',
+                'group_type': 'TOPS',
+              }
+            ]);
+          }
+          if (options.path == '/products') {
+            return _jsonResponse([
+              {
+                'product_id': 1,
+                'product_name': 'SMN 001 Polo',
+                'price': 399000,
+                'stock': 12,
+                'size_list': 'M,L',
+                'image': '',
+                'category_id': 1,
+              }
+            ]);
+          }
+          if (options.path == '/view_daily_revenue') {
+            return _jsonResponse([
+              {
+                'revenue_date': '2026-12-26',
+                'completed_orders': 2,
+                'daily_revenue': 798000,
+              }
+            ]);
+          }
+          if (options.path == '/view_product_reviews') {
+            return _jsonResponse([
+              {
+                'review_id': 5,
+                'product_id': 1,
+                'user_id': 2,
+                'order_id': 10,
+                'rating': 5,
+                'comment': 'Rất ưng ý',
+                'created_at': '2026-12-26T09:00:00Z',
+                'full_name': 'Hoàng Thuyên',
+                'username': 'thuyen',
+              }
+            ]);
+          }
+          return _jsonResponse([]);
+        });
+
+        await tester.runAsync(() async {
+          await AuthSession.instance.saveSession(
+            const UserModel(
+              userId: 1,
+              username: 'admin',
+              fullName: 'SIMMEN Admin',
+              role: 1,
+            ),
+          );
+        });
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const AdminDashboardScreen(
+              key: ValueKey('admin_dashboard_authed'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('DANH MỤC (1)'), findsOneWidget);
+        expect(find.text('DOANH THU'), findsOneWidget);
+        expect(find.text('ĐÁNH GIÁ (1)'), findsOneWidget);
+
+        await tester.tap(find.text('DANH MỤC (1)'));
+        await tester.pumpAndSettle();
+        expect(find.text('Áo Polo Nam'), findsOneWidget);
+
+        await tester.tap(find.text('DOANH THU'));
+        await tester.pumpAndSettle();
+        expect(find.text('2 đơn hoàn thành'), findsOneWidget);
+
+        await tester.tap(find.text('ĐÁNH GIÁ (1)'));
+        await tester.pumpAndSettle();
+        expect(find.text('Rất ưng ý'), findsOneWidget);
       },
     );
   });

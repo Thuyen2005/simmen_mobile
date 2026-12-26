@@ -162,52 +162,61 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
                 if (isBankTransfer) ...[
                   const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.studioGray,
-                      border: Border.all(color: AppColors.hairline),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    child: Column(
-                      children: [
-                        const Text(
-                          'QUÉT MÃ VIETQR ĐỂ THANH TOÁN',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.7,
-                          ),
+                  Builder(
+                    builder: (dialogCtx) {
+                      final dColors = dialogCtx.colors;
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: dColors.subtle,
+                          border: Border.all(color: dColors.hairline),
+                          borderRadius: BorderRadius.circular(2),
                         ),
-                        const SizedBox(height: 8),
-                        AppImage(
-                          path: BrandInfo.vietQrUrl(
-                            amount: orderTotal,
-                            addInfo: transferMemo,
-                          ),
-                          width: 170,
-                          height: 170,
-                          fit: BoxFit.contain,
+                        child: Column(
+                          children: [
+                            const Text(
+                              'QUÉT MÃ VIETQR ĐỂ THANH TOÁN',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.7,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              color: Colors.white,
+                              child: AppImage(
+                                path: BrandInfo.vietQrUrl(
+                                  amount: orderTotal,
+                                  addInfo: transferMemo,
+                                ),
+                                width: 170,
+                                height: 170,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Số tiền: ${AppFormatters.formatVnd(orderTotal)}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Nội dung CK: $transferMemo',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: dColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Số tiền: ${AppFormatters.formatVnd(orderTotal)}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Nội dung CK: $transferMemo',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 ],
               ],
@@ -282,7 +291,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 children: [
                                   Badge(
                                     label: Text('${item.quantity}'),
-                                    backgroundColor: AppColors.ink,
+                                    backgroundColor: context.colors.ink,
+                                    textColor: context.colors.onInk,
                                     child: AppImage(
                                       path: item.product.image,
                                       width: 50,
@@ -308,9 +318,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                         const SizedBox(height: 2),
                                         Text(
                                           'Size ${item.size}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12,
-                                            color: AppColors.textSecondary,
+                                            color: context.colors.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -355,12 +365,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 GestureDetector(
                                   onTap: () =>
                                       setState(() => _editingAddress = true),
-                                  child: const Text(
+                                  child: Text(
                                     'Thay đổi',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.ink,
+                                      color: context.colors.ink,
                                     ),
                                   ),
                                 )
@@ -372,12 +382,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                       setState(() => _editingAddress = false);
                                     }
                                   },
-                                  child: const Text(
+                                  child: Text(
                                     'Thu gọn',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
-                                      color: AppColors.textSecondary,
+                                      color: context.colors.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -389,8 +399,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               width: double.infinity,
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: AppColors.pureWhite,
-                                border: Border.all(color: AppColors.hairline),
+                                color: context.colors.surface,
+                                border: Border.all(color: context.colors.hairline),
                                 borderRadius: BorderRadius.circular(2),
                               ),
                               child: Column(
@@ -398,19 +408,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 children: [
                                   Text(
                                     _nameController.text.trim(),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
+                                      color: context.colors.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
                                     _phoneController.text.trim(),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
-                                      color: AppColors.textSecondary,
-                                      fontFeatures: [
+                                      color: context.colors.textSecondary,
+                                      fontFeatures: const [
                                         FontFeature.tabularFigures()
                                       ],
                                     ),
@@ -418,9 +428,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   const SizedBox(height: 3),
                                   Text(
                                     _addressController.text.trim(),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
-                                      color: AppColors.textSecondary,
+                                      color: context.colors.textSecondary,
                                       height: 1.4,
                                     ),
                                   ),
@@ -511,22 +521,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               margin: const EdgeInsets.only(top: 10),
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: AppColors.pureWhite,
-                                border: Border.all(color: AppColors.hairline),
+                                color: context.colors.surface,
+                                border: Border.all(color: context.colors.hairline),
                                 borderRadius: BorderRadius.circular(2),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Row(
+                                  Row(
                                     children: [
                                       Icon(
                                         AppIcons.info,
                                         size: 15,
-                                        color: AppColors.ink,
+                                        color: context.colors.ink,
                                       ),
-                                      SizedBox(width: 6),
-                                      Text(
+                                      const SizedBox(width: 6),
+                                      const Text(
                                         'THÔNG TIN CHUYỂN KHOẢN',
                                         style: TextStyle(
                                           fontSize: 11,
@@ -543,11 +553,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Số tài khoản',
                                         style: TextStyle(
                                           fontSize: 12.5,
-                                          color: AppColors.textSecondary,
+                                          color: context.colors.textSecondary,
                                         ),
                                       ),
                                       Row(
@@ -574,7 +584,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                               ),
                                               decoration: BoxDecoration(
                                                 border: Border.all(
-                                                  color: AppColors.hairline,
+                                                  color: context.colors.hairline,
                                                 ),
                                                 borderRadius:
                                                     BorderRadius.circular(2),
@@ -589,7 +599,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                                     size: 12,
                                                     color: _copiedAccount
                                                         ? AppColors.successGreen
-                                                        : AppColors.ink,
+                                                        : context.colors.ink,
                                                   ),
                                                   const SizedBox(width: 4),
                                                   Text(
@@ -603,7 +613,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                                       color: _copiedAccount
                                                           ? AppColors
                                                               .successGreen
-                                                          : AppColors.ink,
+                                                          : context.colors.ink,
                                                     ),
                                                   ),
                                                 ],
@@ -652,9 +662,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                         Container(
                                           padding: const EdgeInsets.all(8),
                                           decoration: BoxDecoration(
-                                            color: AppColors.pureWhite,
+                                            color: Colors.white,
                                             border: Border.all(
-                                              color: AppColors.hairline,
+                                              color: context.colors.hairline,
                                             ),
                                             borderRadius:
                                                 BorderRadius.circular(2),
@@ -671,12 +681,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                           ),
                                         ),
                                         const SizedBox(height: 6),
-                                        const Text(
+                                        Text(
                                           'Mã QR gắn sẵn số tiền & sẽ cập nhật kèm mã đơn sau khi xác nhận',
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
                                             fontSize: 11,
-                                            color: AppColors.textSecondary,
+                                            color: context.colors.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -706,9 +716,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 AppSpacing.md,
                 AppSpacing.md,
               ),
-              decoration: const BoxDecoration(
-                color: AppColors.pureWhite,
-                border: Border(top: BorderSide(color: AppColors.hairline)),
+              decoration: BoxDecoration(
+                color: context.colors.surface,
+                border: Border(top: BorderSide(color: context.colors.hairline)),
               ),
               child: SafeArea(
                 top: false,
@@ -718,13 +728,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'TỔNG THANH TOÁN',
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 0.6,
-                            color: AppColors.textSecondary,
+                            color: context.colors.textSecondary,
                           ),
                         ),
                         Text(
@@ -745,12 +755,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 _submitOrder();
                               },
                         child: _isSubmitting
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: context.colors.onInk,
                                 ),
                               )
                             : const Text('HOÀN TẤT ĐƠN HÀNG'),
@@ -772,10 +782,11 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: AppColors.textSecondary)),
+        Text(label, style: TextStyle(color: colors.textSecondary)),
         Text(
           value,
           style: const TextStyle(
@@ -803,14 +814,15 @@ class _PaymentOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return InkWell(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
-          color: AppColors.pureWhite,
+          color: colors.surface,
           border: Border.all(
-            color: selected ? AppColors.ink : AppColors.hairline,
+            color: selected ? colors.ink : colors.hairline,
             width: selected ? 1.2 : 0.9,
           ),
           borderRadius: BorderRadius.circular(2),
@@ -823,7 +835,7 @@ class _PaymentOption extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected ? AppColors.ink : const Color(0xFFCCCCCC),
+                  color: selected ? colors.ink : colors.hairline,
                   width: selected ? 1.5 : 1.0,
                 ),
               ),
@@ -832,15 +844,15 @@ class _PaymentOption extends StatelessWidget {
                   ? Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
-                        color: AppColors.ink,
+                      decoration: BoxDecoration(
+                        color: colors.ink,
                         shape: BoxShape.circle,
                       ),
                     )
                   : null,
             ),
             const SizedBox(width: 12),
-            Icon(icon, size: 18, color: AppColors.ink),
+            Icon(icon, size: 18, color: colors.ink),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -866,22 +878,23 @@ class _BankRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 12.5, color: colors.textSecondary),
         ),
         const SizedBox(width: 12),
         Flexible(
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: AppColors.ink,
+              color: colors.ink,
             ),
           ),
         ),

@@ -64,4 +64,8 @@ class AppIcons {
   static const IconData starFill = CupertinoIcons.star_fill;
   static const IconData qrCode = LucideIcons300.qrCode;
   static const IconData message = LucideIcons300.messageSquare;
+  static const IconData sun = LucideIcons300.sun;
+  static const IconData moon = LucideIcons300.moon;
+  static const IconData layers = LucideIcons300.layers;
+  static const IconData barChart = LucideIcons300.chartColumn;
 }

@@ -121,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _allProducts.where((p) => p.isNewArrival).take(8).toList();
 
     return RefreshIndicator(
-      color: AppColors.ink,
+      color: context.colors.ink,
       onRefresh: () => _loadHomeData(forceRefresh: true),
       child: CustomScrollView(
         slivers: [
@@ -252,9 +252,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 14),
                   Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       border: Border(
-                        bottom: BorderSide(color: AppColors.hairline),
+                        bottom: BorderSide(color: context.colors.hairline),
                       ),
                     ),
                     child: SingleChildScrollView(
@@ -369,6 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _underlineTab(String label, String tabKey) {
+    final colors = context.colors;
     final active = _activeTab == tabKey;
     return GestureDetector(
       onTap: () => _applyTab(tabKey),
@@ -378,7 +379,7 @@ class _HomeScreenState extends State<HomeScreen> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: active ? AppColors.ink : Colors.transparent,
+              color: active ? colors.ink : Colors.transparent,
               width: 2,
             ),
           ),
@@ -388,7 +389,7 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-            color: active ? AppColors.ink : AppColors.textSecondary,
+            color: active ? colors.ink : colors.textSecondary,
           ),
         ),
       ),
@@ -407,7 +408,7 @@ class _FooterBadge extends StatelessWidget {
     return Expanded(
       child: Row(
         children: [
-          Icon(icon, size: 15, color: AppColors.ink),
+          Icon(icon, size: 15, color: context.colors.ink),
           const SizedBox(width: 5),
           Flexible(
             child: Text(

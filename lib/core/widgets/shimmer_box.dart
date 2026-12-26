@@ -50,11 +50,17 @@ class _ShimmerBoxState extends State<ShimmerBox>
             gradient: LinearGradient(
               begin: Alignment(-1.0 + slide, -0.2),
               end: Alignment(1.0 + slide, 0.2),
-              colors: const [
-                Color(0xFFEFEFED),
-                Color(0xFFF8F8F6),
-                Color(0xFFEFEFED),
-              ],
+              colors: Theme.of(context).brightness == Brightness.dark
+                  ? const [
+                      Color(0xFF1F1F24),
+                      Color(0xFF2B2B31),
+                      Color(0xFF1F1F24),
+                    ]
+                  : const [
+                      Color(0xFFEFEFED),
+                      Color(0xFFF8F8F6),
+                      Color(0xFFEFEFED),
+                    ],
             ),
           ),
         );

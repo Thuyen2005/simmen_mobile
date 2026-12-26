@@ -55,7 +55,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: AppColors.ink,
+          backgroundColor: context.colors.ink,
           content: Text(
             'Đã thêm ${widget.product.productName} (Size $_selectedSize)',
           ),
@@ -66,11 +66,12 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final p = widget.product;
     final sizeStock = p.stockForSize(_selectedSize);
     final sizeAvailable = p.isSizeInStock(_selectedSize);
     return Container(
-      color: AppColors.pureWhite,
+      color: colors.surface,
       padding: EdgeInsets.only(
         left: AppSpacing.md,
         right: AppSpacing.md,
@@ -117,7 +118,7 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
                       style: TextStyle(
                         fontSize: 12,
                         color: sizeAvailable
-                            ? AppColors.textSecondary
+                            ? colors.textSecondary
                             : AppColors.saleRed,
                       ),
                     ),
@@ -131,13 +132,13 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
             ],
           ),
           const Divider(height: 24),
-          const Text(
+          Text(
             'KÍCH CỠ',
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.8,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 10),
@@ -159,18 +160,18 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'SỐ LƯỢNG',
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.8,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
               ),
               Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.hairline),
+                  border: Border.all(color: colors.hairline),
                   borderRadius: BorderRadius.circular(2),
                 ),
                 child: Row(

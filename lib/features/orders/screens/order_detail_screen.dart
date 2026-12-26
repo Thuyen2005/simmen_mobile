@@ -58,104 +58,107 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final submitted = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.pureWhite,
+      backgroundColor: context.colors.surface,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            left: 20,
-            right: 20,
-            top: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'ĐÁNH GIÁ SẢN PHẨM',
-                style: AppTypography.sectionTitle,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                item.productName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
+        builder: (ctx, setSheetState) {
+          final sColors = ctx.colors;
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 20,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'ĐÁNH GIÁ SẢN PHẨM',
+                  style: AppTypography.sectionTitle,
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (index) {
-                  final starVal = index + 1;
-                  final active = starVal <= selectedRating;
-                  return IconButton(
-                    onPressed: () =>
-                        setSheetState(() => selectedRating = starVal),
-                    icon: Icon(
-                      active ? AppIcons.starFill : AppIcons.star,
-                      size: 28,
-                      color: active
-                          ? const Color(0xFFD97706)
-                          : AppColors.textMuted,
-                    ),
-                  );
-                }),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: commentCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Nhận xét của bạn về chất vải, form dáng...',
-                  alignLabelWithHint: true,
+                const SizedBox(height: 6),
+                Text(
+                  item.productName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 46,
-                child: ElevatedButton(
-                  onPressed: submitting
-                      ? null
-                      : () async {
-                          setSheetState(() => submitting = true);
-                          final res = await ReviewRepository.submitReview(
-                            productId: item.productId,
-                            userId: user.userId,
-                            orderId: _order.orderId,
-                            rating: selectedRating,
-                            comment: commentCtrl.text,
-                          );
-                          if (!ctx.mounted) return;
-                          setSheetState(() => submitting = false);
-                          if (res.success) {
-                            Navigator.pop(ctx, true);
-                          } else {
-                            ScaffoldMessenger.of(ctx).showSnackBar(
-                              SnackBar(
-                                content: Text(res.message),
-                                backgroundColor: AppColors.saleRed,
-                              ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (index) {
+                    final starVal = index + 1;
+                    final active = starVal <= selectedRating;
+                    return IconButton(
+                      onPressed: () =>
+                          setSheetState(() => selectedRating = starVal),
+                      icon: Icon(
+                        active ? AppIcons.starFill : AppIcons.star,
+                        size: 28,
+                        color: active
+                            ? const Color(0xFFD97706)
+                            : sColors.textMuted,
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: commentCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Nhận xét của bạn về chất vải, form dáng...',
+                    alignLabelWithHint: true,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 46,
+                  child: ElevatedButton(
+                    onPressed: submitting
+                        ? null
+                        : () async {
+                            setSheetState(() => submitting = true);
+                            final res = await ReviewRepository.submitReview(
+                              productId: item.productId,
+                              userId: user.userId,
+                              orderId: _order.orderId,
+                              rating: selectedRating,
+                              comment: commentCtrl.text,
                             );
-                          }
-                        },
-                  child: submitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('GỬI ĐÁNH GIÁ'),
+                            if (!ctx.mounted) return;
+                            setSheetState(() => submitting = false);
+                            if (res.success) {
+                              Navigator.pop(ctx, true);
+                            } else {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                SnackBar(
+                                  content: Text(res.message),
+                                  backgroundColor: AppColors.saleRed,
+                                ),
+                              );
+                            }
+                          },
+                    child: submitting
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: sColors.onInk,
+                            ),
+                          )
+                        : const Text('GỬI ĐÁNH GIÁ'),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        },
       ),
     );
 
@@ -165,9 +168,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _reviewedProductIds = {..._reviewedProductIds, item.productId};
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cảm ơn bạn đã đánh giá sản phẩm!'),
-          backgroundColor: AppColors.ink,
+        SnackBar(
+          content: const Text('Cảm ơn bạn đã đánh giá sản phẩm!'),
+          backgroundColor: context.colors.ink,
         ),
       );
     }
@@ -213,7 +216,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(result.message),
-          backgroundColor: AppColors.ink,
+          backgroundColor: context.colors.ink,
         ),
       );
       Navigator.pop(context, true);
@@ -271,9 +274,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'Ngày đặt: ${AppFormatters.formatDateTime(_order.orderDate)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -289,20 +292,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.studioGray,
-                        border: Border.all(color: AppColors.hairline),
+                        color: context.colors.subtle,
+                        border: Border.all(color: context.colors.hairline),
                         borderRadius: BorderRadius.circular(2),
                       ),
                       child: Row(
                         children: [
-                          AppImage(
-                            path: BrandInfo.vietQrUrl(
-                              amount: _order.totalAmount,
-                              addInfo: 'SIMMEN DH${_order.orderId}',
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            color: Colors.white,
+                            child: AppImage(
+                              path: BrandInfo.vietQrUrl(
+                                amount: _order.totalAmount,
+                                addInfo: 'SIMMEN DH${_order.orderId}',
+                              ),
+                              width: 88,
+                              height: 88,
+                              fit: BoxFit.contain,
                             ),
-                            width: 88,
-                            height: 88,
-                            fit: BoxFit.contain,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -328,9 +335,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   'Nội dung: SIMMEN DH${_order.orderId}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11.5,
-                                    color: AppColors.textSecondary,
+                                    color: context.colors.textSecondary,
                                   ),
                                 ),
                               ],
@@ -391,9 +398,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   'Size ${item.size}   SL: ${item.quantity}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.textSecondary,
+                                    color: context.colors.textSecondary,
                                   ),
                                 ),
                                 if (canReview) ...[
@@ -427,26 +434,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                             ),
                                             decoration: BoxDecoration(
                                               border: Border.all(
-                                                color: AppColors.ink,
+                                                color: context.colors.ink,
                                               ),
                                               borderRadius:
                                                   BorderRadius.circular(2),
                                             ),
-                                            child: const Row(
+                                            child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 Icon(
                                                   AppIcons.star,
                                                   size: 12,
-                                                  color: AppColors.ink,
+                                                  color: context.colors.ink,
                                                 ),
-                                                SizedBox(width: 4),
+                                                const SizedBox(width: 4),
                                                 Text(
                                                   'Đánh giá',
                                                   style: TextStyle(
                                                     fontSize: 11.5,
                                                     fontWeight: FontWeight.w600,
-                                                    color: AppColors.ink,
+                                                    color: context.colors.ink,
                                                   ),
                                                 ),
                                               ],
@@ -477,11 +484,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Phí vận chuyển',
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                       Text(
@@ -569,8 +576,8 @@ class _InfoRow extends StatelessWidget {
             width: 105,
             child: Text(
               '$label:',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
+              style: TextStyle(
+                color: context.colors.textSecondary,
                 fontSize: 13,
               ),
             ),
@@ -629,6 +636,7 @@ class _OrderStatusStepper extends StatelessWidget {
     ];
     final currentStep = status.clamp(0, 2);
 
+    final colors = context.colors;
     return Row(
       children: List.generate(steps.length * 2 - 1, (index) {
           if (index.isOdd) {
@@ -638,7 +646,7 @@ class _OrderStatusStepper extends StatelessWidget {
               child: Container(
                 height: 1,
                 margin: const EdgeInsets.only(bottom: 18),
-                color: active ? AppColors.ink : AppColors.hairline,
+                color: active ? colors.ink : colors.hairline,
               ),
             );
           }
@@ -649,7 +657,7 @@ class _OrderStatusStepper extends StatelessWidget {
           final isFinalCompleted = status == 2 && stepIdx == 2;
           final nodeColor = isFinalCompleted
               ? AppColors.successGreen
-              : (isDone ? AppColors.ink : AppColors.hairline);
+              : (isDone ? colors.ink : colors.hairline);
 
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -659,16 +667,18 @@ class _OrderStatusStepper extends StatelessWidget {
                 height: 30,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isDone ? nodeColor : AppColors.pureWhite,
+                  color: isDone ? nodeColor : colors.surface,
                   border: Border.all(
-                    color: isDone ? nodeColor : AppColors.hairline,
+                    color: isDone ? nodeColor : colors.hairline,
                     width: 1.2,
                   ),
                 ),
                 child: Icon(
                   step.icon,
                   size: 14,
-                  color: isDone ? Colors.white : AppColors.textMuted,
+                  color: isDone
+                      ? (isFinalCompleted ? Colors.white : colors.onInk)
+                      : colors.textMuted,
                 ),
               ),
               const SizedBox(height: 6),
@@ -677,7 +687,7 @@ class _OrderStatusStepper extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: isDone ? FontWeight.w600 : FontWeight.w400,
-                  color: isDone ? AppColors.ink : AppColors.textMuted,
+                  color: isDone ? colors.ink : colors.textMuted,
                 ),
               ),
             ],

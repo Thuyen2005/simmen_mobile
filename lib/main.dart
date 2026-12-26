@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:simmen_mobile/core/theme/app_theme.dart';
+import 'package:simmen_mobile/core/theme/theme_controller.dart';
 import 'package:simmen_mobile/features/auth/services/auth_session.dart';
 import 'package:simmen_mobile/features/cart/services/cart_controller.dart';
 import 'package:simmen_mobile/features/splash/screens/splash_screen.dart';
 import 'package:simmen_mobile/features/wishlist/services/wishlist_controller.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();// cầu nối flutter với hdh
+  WidgetsFlutterBinding.ensureInitialized();
   await Future.wait([
+    ThemeController.instance.init(),
     AuthSession.instance.init(),
     CartController.instance.init(),
     WishlistController.instance.init(),
@@ -20,11 +22,18 @@ class SimmenApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'SIMMEN Menswear',
-      theme: AppTheme.lightTheme,
-      home: const SplashScreen(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController.instance.themeMode,
+      builder: (context, mode, _) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'SIMMEN Menswear',
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: mode,
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }

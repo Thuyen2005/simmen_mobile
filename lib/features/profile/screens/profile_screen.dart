@@ -4,6 +4,7 @@ import 'package:simmen_mobile/core/constants/app_icons.dart';
 import 'package:simmen_mobile/core/constants/app_spacing.dart';
 import 'package:simmen_mobile/core/navigation/app_page_route.dart';
 import 'package:simmen_mobile/core/theme/app_typography.dart';
+import 'package:simmen_mobile/core/theme/theme_controller.dart';
 import 'package:simmen_mobile/core/utils/formatters.dart';
 import 'package:simmen_mobile/core/utils/validators.dart';
 import 'package:simmen_mobile/core/widgets/app_image.dart';
@@ -73,14 +74,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showModalBottomSheet<String?>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.pureWhite,
+      backgroundColor: context.colors.surface,
       builder: (_) => _EditProfileSheet(user: user),
     ).then((message) {
       if (message != null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(message),
-            backgroundColor: AppColors.ink,
+            backgroundColor: context.colors.ink,
           ),
         );
       }
@@ -91,14 +92,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showModalBottomSheet<String?>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.pureWhite,
+      backgroundColor: context.colors.surface,
       builder: (_) => _ChangePasswordSheet(user: user),
     ).then((message) {
       if (message != null && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(message),
-            backgroundColor: AppColors.ink,
+            backgroundColor: context.colors.ink,
           ),
         );
       }
@@ -107,9 +108,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
       appBar: AppBar(
         title: const Text('TÀI KHOẢN', style: AppTypography.appBarTitle),
+        actions: [
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: ThemeController.instance.themeMode,
+            builder: (context, mode, _) {
+              final isDark = mode == ThemeMode.dark;
+              return IconButton(
+                tooltip: isDark ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối',
+                icon: Icon(isDark ? AppIcons.sun : AppIcons.moon, size: 19),
+                onPressed: () => ThemeController.instance.toggle(),
+              );
+            },
+          ),
+        ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1),
@@ -127,25 +142,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const SimmenMark(size: 38, color: AppColors.ink),
+                      SimmenMark(size: 38, color: colors.ink),
                       const SizedBox(height: 20),
-                      const Text(
+                      Text(
                         'TÀI KHOẢN SIMMEN',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 1.4,
-                          color: AppColors.textPrimary,
+                          color: colors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'Đăng nhập để theo dõi đơn hàng, lưu sản phẩm yêu thích và quản lý địa chỉ.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                           height: 1.45,
                         ),
                       ),
@@ -173,14 +188,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           );
                           if (ok == true) _loadOrdersIfNeeded(force: true);
                         },
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 6),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Text(
                             'Chưa có tài khoản? Đăng ký',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
-                              color: AppColors.textSecondary,
+                              color: colors.textSecondary,
                             ),
                           ),
                         ),
@@ -210,11 +225,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           );
 
           return RefreshIndicator(
-            color: AppColors.ink,
+            color: colors.ink,
             onRefresh: () => _loadOrdersIfNeeded(force: true),
             child: ListView(
               children: [
-                // 1. Tiêu đề thành viên tối giản trên nền trắng
+                // 1. Tiêu đề thành viên tối giản
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
                   child: Row(
@@ -223,10 +238,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         width: 54,
                         height: 54,
                         decoration: BoxDecoration(
-                          color: AppColors.pureWhite,
+                          color: colors.surface,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.hairline,
+                            color: colors.hairline,
                             width: 0.9,
                           ),
                         ),
@@ -235,10 +250,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           user.fullName.isNotEmpty
                               ? user.fullName[0].toUpperCase()
                               : 'S',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.ink,
+                            color: colors.ink,
                           ),
                         ),
                       ),
@@ -254,10 +269,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     user.fullName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
+                                      color: colors.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -269,16 +284,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      border: Border.all(color: AppColors.ink),
+                                      border: Border.all(color: colors.ink),
                                       borderRadius: BorderRadius.circular(2),
                                     ),
-                                    child: const Text(
+                                    child: Text(
                                       'ADMIN',
                                       style: TextStyle(
                                         fontSize: 9.5,
                                         fontWeight: FontWeight.w700,
                                         letterSpacing: 0.8,
-                                        color: AppColors.ink,
+                                        color: colors.ink,
                                       ),
                                     ),
                                   ),
@@ -292,9 +307,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   : '@${user.username}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12.5,
-                                color: AppColors.textSecondary,
+                                color: colors.textSecondary,
                               ),
                             ),
                           ],
@@ -309,15 +324,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            border: Border.all(color: AppColors.hairline),
+                            border: Border.all(color: colors.hairline),
                             borderRadius: BorderRadius.circular(2),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Sửa',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.ink,
+                              color: colors.ink,
                             ),
                           ),
                         ),
@@ -326,7 +341,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
 
-                // 2. Dải chỉ số 3 cột trên nền trắng kẹp giữa 2 đường hairline
+                // 2. Dải chỉ số 3 cột kẹp giữa 2 đường hairline
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20),
                   child: Divider(height: 1),
@@ -345,7 +360,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Container(
                         width: 1,
                         height: 28,
-                        color: AppColors.hairline,
+                        color: colors.hairline,
                       ),
                       _MetricCell(
                         value: '$purchasedItems',
@@ -354,7 +369,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Container(
                         width: 1,
                         height: 28,
-                        color: AppColors.hairline,
+                        color: colors.hairline,
                       ),
                       _MetricCell(
                         value: AppFormatters.formatVnd(totalSpent),
@@ -435,6 +450,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         onTap: () => _openChangePasswordDialog(user),
                       ),
                       const Divider(height: 1),
+                      ValueListenableBuilder<ThemeMode>(
+                        valueListenable: ThemeController.instance.themeMode,
+                        builder: (context, mode, _) {
+                          final isDark = mode == ThemeMode.dark;
+                          return InkWell(
+                            onTap: () => ThemeController.instance.toggle(),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    isDark ? AppIcons.moon : AppIcons.sun,
+                                    size: 19,
+                                    color: colors.ink,
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Chế độ tối (Dark Mode)',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                            color: colors.textPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          isDark
+                                              ? 'Đang bật giao diện tối'
+                                              : 'Đang dùng giao diện sáng',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: colors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Switch(
+                                    value: isDark,
+                                    activeThumbColor: colors.onInk,
+                                    activeTrackColor: colors.ink,
+                                    inactiveThumbColor: colors.textSecondary,
+                                    inactiveTrackColor: colors.hairline,
+                                    onChanged: (_) =>
+                                        ThemeController.instance.toggle(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const Divider(height: 1),
                     ],
                   ),
                 ),
@@ -455,7 +528,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _loadOrdersIfNeeded(force: true);
                         },
                         behavior: HitTestBehavior.opaque,
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
@@ -463,14 +536,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: AppColors.textSecondary,
+                                color: colors.textSecondary,
                               ),
                             ),
-                            SizedBox(width: 2),
+                            const SizedBox(width: 2),
                             Icon(
                               AppIcons.chevronRight,
                               size: 13,
-                              color: AppColors.textSecondary,
+                              color: colors.textSecondary,
                             ),
                           ],
                         ),
@@ -479,15 +552,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 if (_loadingOrders)
-                  const Padding(
-                    padding: EdgeInsets.all(20),
+                  Padding(
+                    padding: const EdgeInsets.all(20),
                     child: Center(
                       child: SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: AppColors.ink,
+                          color: colors.ink,
                         ),
                       ),
                     ),
@@ -497,16 +570,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     margin: const EdgeInsets.symmetric(horizontal: 20),
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.pureWhite,
-                      border: Border.all(color: AppColors.hairline),
+                      color: colors.surface,
+                      border: Border.all(color: colors.hairline),
                       borderRadius: BorderRadius.circular(2),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text(
                         'Chưa có đơn hàng nào.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                     ),
@@ -539,7 +612,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         });
                       },
                       style: TextButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
+                        foregroundColor: colors.textSecondary,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 10,
@@ -573,6 +646,7 @@ class _MetricCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -583,11 +657,11 @@ class _MetricCell extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-                fontFeatures: [FontFeature.tabularFigures()],
+                color: colors.textPrimary,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(height: 3),
@@ -596,10 +670,10 @@ class _MetricCell extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w400,
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
           ],
@@ -626,13 +700,14 @@ class _ProfileRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Row(
           children: [
-            Icon(icon, size: 19, color: AppColors.ink),
+            Icon(icon, size: 19, color: colors.ink),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -640,10 +715,10 @@ class _ProfileRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
+                      color: colors.textPrimary,
                     ),
                   ),
                   if (subtitle != null) ...[
@@ -652,9 +727,9 @@ class _ProfileRow extends StatelessWidget {
                       subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -664,18 +739,18 @@ class _ProfileRow extends StatelessWidget {
             if (trailingText != null && trailingText!.isNotEmpty) ...[
               Text(
                 trailingText!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
-                  color: AppColors.textSecondary,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  color: colors.textSecondary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(width: 6),
             ],
-            const Icon(
+            Icon(
               AppIcons.chevronRight,
               size: 16,
-              color: AppColors.textMuted,
+              color: colors.textMuted,
             ),
           ],
         ),
@@ -692,6 +767,7 @@ class _LatestOrderStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final first = order.items.isNotEmpty ? order.items.first : null;
     return GestureDetector(
       onTap: onTap,
@@ -699,8 +775,8 @@ class _LatestOrderStrip extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 20),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.pureWhite,
-          border: Border.all(color: AppColors.hairline),
+          color: colors.surface,
+          border: Border.all(color: colors.hairline),
           borderRadius: BorderRadius.circular(2),
         ),
         child: Column(
@@ -738,10 +814,10 @@ class _LatestOrderStrip extends StatelessWidget {
                           first.productName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.textPrimary,
+                            color: colors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -749,9 +825,9 @@ class _LatestOrderStrip extends StatelessWidget {
                           order.items.length > 1
                               ? 'Size ${first.size}   SL: ${first.quantity} (+${order.items.length - 1} sp)'
                               : 'Size ${first.size}   SL: ${first.quantity}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                         ),
                       ],
@@ -868,12 +944,12 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ElevatedButton(
               onPressed: _saving ? null : _submit,
               child: _saving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: context.colors.onInk,
                       ),
                     )
                   : const Text('LƯU THAY ĐỔI'),
@@ -1015,12 +1091,12 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
             ElevatedButton(
               onPressed: _saving ? null : _submit,
               child: _saving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: context.colors.onInk,
                       ),
                     )
                   : const Text('CẬP NHẬT MẬT KHẨU'),

@@ -18,6 +18,7 @@ class SizeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final hasPerSizeStock = sizeStocks != null && sizeStocks!.isNotEmpty;
 
     return Wrap(
@@ -35,12 +36,12 @@ class SizeSelector extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: isOutOfStock
-                  ? AppColors.studioGray
-                  : (selected ? AppColors.ink : AppColors.pureWhite),
+                  ? colors.subtle
+                  : (selected ? colors.ink : colors.surface),
               border: Border.all(
                 color: isOutOfStock
-                    ? AppColors.hairline
-                    : (selected ? AppColors.ink : AppColors.hairline),
+                    ? colors.hairline
+                    : (selected ? colors.ink : colors.hairline),
                 width: selected && !isOutOfStock ? 1.5 : 1,
               ),
               borderRadius: BorderRadius.circular(2),
@@ -53,8 +54,8 @@ class SizeSelector extends StatelessWidget {
                 fontWeight: FontWeight.w700,
                 decoration: isOutOfStock ? TextDecoration.lineThrough : null,
                 color: isOutOfStock
-                    ? AppColors.textMuted
-                    : (selected ? AppColors.pureWhite : AppColors.textPrimary),
+                    ? colors.textMuted
+                    : (selected ? colors.onInk : colors.textPrimary),
               ),
             ),
           ),

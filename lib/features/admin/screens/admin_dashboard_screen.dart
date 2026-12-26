@@ -14,6 +14,7 @@ import 'package:simmen_mobile/features/auth/services/auth_session.dart';
 import 'package:simmen_mobile/features/catalog/data/catalog_repository.dart';
 import 'package:simmen_mobile/features/catalog/models/category.dart';
 import 'package:simmen_mobile/features/catalog/models/product.dart';
+import 'package:simmen_mobile/features/catalog/models/product_review.dart';
 import 'package:simmen_mobile/features/orders/models/order_model.dart';
 import 'package:simmen_mobile/features/orders/screens/order_detail_screen.dart';
 import 'package:simmen_mobile/features/orders/widgets/order_status_pill.dart';
@@ -27,8 +28,10 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  int _sectionTab = 0; // 0: Đơn hàng, 1: Sản phẩm, 2: Tài khoản
+  // 0: Đơn hàng, 1: Sản phẩm, 2: Danh mục, 3: Doanh thu, 4: Đánh giá, 5: Tài khoản
+  int _sectionTab = 0;
   int? _orderStatusFilter; // null: Tất cả, 0, 1, 2, 3
+  String _orderQuery = '';
   String _productQuery = '';
   String _userQuery = '';
   String _userFilter = 'ALL'; // ALL, ACTIVE, LOCKED, ADMIN
@@ -40,18 +43,27 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   List<Product> _products = [];
   List<Category> _categories = [];
   List<UserModel> _users = [];
+  List<DailyRevenueItem> _dailyRevenue = [];
+  List<ProductReview> _reviews = [];
 
   final Set<int> _busyOrderIds = {};
   final Set<int> _busyProductIds = {};
+  final Set<int> _busyCategoryIds = {};
+  final Set<int> _busyReviewIds = {};
   final Set<int> _busyUserIds = {};
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    if (AuthSession.instance.user?.isAdmin == true) {
+      _loadData();
+    } else {
+      _loading = false;
+    }
   }
 
   Future<void> _loadData() async {
+    if (AuthSession.instance.user?.isAdmin != true) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -59,13 +71,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     final ordersFuture = AdminRepository.getAllOrders();
     final productsFuture = AdminRepository.getAllProducts();
-    final categoriesFuture = CatalogRepository.getCategories();
+    final categoriesFuture = CatalogRepository.getCategories(forceRefresh: true);
     final usersFuture = AdminRepository.getAllUsers();
+    final revenueFuture = AdminRepository.getDailyRevenue();
+    final reviewsFuture = AdminRepository.getAllReviews();
 
     final orders = await ordersFuture;
     final products = await productsFuture;
     final categories = await categoriesFuture;
     final users = await usersFuture;
+    final dailyRevenue = await revenueFuture;
+    final reviews = await reviewsFuture;
 
     if (!mounted) return;
     setState(() {
@@ -73,9 +89,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       _products = products;
       _categories = categories;
       _users = users;
+      _dailyRevenue = dailyRevenue;
+      _reviews = reviews;
       _error = AdminRepository.lastError;
       _loading = false;
     });
+  }
+
+  void _showResultSnackBar(String message, {bool success = true}) {
+    final colors = context.colors;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: success ? colors.ink : AppColors.saleRed,
+      ),
+    );
   }
 
   Future<void> _changeOrderStatus(OrderModel order, int newStatus) async {
@@ -113,12 +141,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     if (!mounted) return;
     setState(() => _busyOrderIds.remove(order.orderId));
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message),
-        backgroundColor: res.success ? AppColors.ink : AppColors.saleRed,
-      ),
-    );
+    _showResultSnackBar(res.message, success: res.success);
     if (res.success) {
       await _loadData();
     }
@@ -128,22 +151,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final saved = await showModalBottomSheet<Product?>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.pureWhite,
+      backgroundColor: context.colors.surface,
       builder: (_) => AdminProductFormSheet(
         product: product,
         categories: _categories,
       ),
     );
     if (saved != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            product == null
-                ? 'Đã thêm "${saved.productName}".'
-                : 'Đã cập nhật "${saved.productName}".',
-          ),
-          backgroundColor: AppColors.ink,
-        ),
+      _showResultSnackBar(
+        product == null
+            ? 'Đã thêm "${saved.productName}".'
+            : 'Đã cập nhật "${saved.productName}".',
       );
       await _loadData();
     }
@@ -158,12 +176,180 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     if (!mounted) return;
     setState(() => _busyProductIds.remove(product.productId));
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message),
-        backgroundColor: res.success ? AppColors.ink : AppColors.saleRed,
+    _showResultSnackBar(res.message, success: res.success);
+    if (res.success) {
+      await _loadData();
+    }
+  }
+
+  Future<void> _openCategoryForm({Category? category}) async {
+    final nameCtrl = TextEditingController(text: category?.categoryName ?? '');
+    final descCtrl = TextEditingController(text: category?.description ?? '');
+    String groupType = category?.groupType == 'BOTTOMS' ? 'BOTTOMS' : 'TOPS';
+    bool saving = false;
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.colors.surface,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (sheetCtx, setSheetState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    category == null ? 'THÊM DANH MỤC' : 'CHỈNH SỬA DANH MỤC',
+                    style: AppTypography.sectionTitle,
+                  ),
+                  IconButton(
+                    onPressed: saving ? null : () => Navigator.pop(sheetCtx, false),
+                    icon: const Icon(AppIcons.close, size: 20),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Tên danh mục *'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: groupType,
+                decoration: const InputDecoration(labelText: 'Nhóm hiển thị'),
+                items: const [
+                  DropdownMenuItem(value: 'TOPS', child: Text('Áo & Top (TOPS)')),
+                  DropdownMenuItem(value: 'BOTTOMS', child: Text('Quần & Bottom (BOTTOMS)')),
+                ],
+                onChanged: saving
+                    ? null
+                    : (v) {
+                        if (v != null) setSheetState(() => groupType = v);
+                      },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: descCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Mô tả danh mục'),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          setSheetState(() => saving = true);
+                          final res = await AdminRepository.saveCategory(
+                            categoryId: category?.categoryId,
+                            categoryName: nameCtrl.text,
+                            description: descCtrl.text,
+                            groupType: groupType,
+                          );
+                          if (!sheetCtx.mounted) return;
+                          setSheetState(() => saving = false);
+                          if (res.success) {
+                            Navigator.pop(sheetCtx, true);
+                          } else {
+                            _showResultSnackBar(res.message, success: false);
+                          }
+                        },
+                  child: Text(
+                    saving
+                        ? 'Đang lưu...'
+                        : (category == null ? 'THÊM DANH MỤC' : 'LƯU THAY ĐỔI'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
+    nameCtrl.dispose();
+    descCtrl.dispose();
+
+    if (saved == true && mounted) {
+      _showResultSnackBar(
+        category == null ? 'Đã thêm danh mục mới.' : 'Đã cập nhật danh mục.',
+      );
+      await _loadData();
+    }
+  }
+
+  Future<void> _deleteCategory(Category category) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Xoá "${category.categoryName}"?'),
+        content: const Text(
+          'Danh mục chỉ xoá được khi không còn sản phẩm nào thuộc danh mục này.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Huỷ'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.saleRed),
+            child: const Text('Xoá danh mục'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    setState(() => _busyCategoryIds.add(category.categoryId));
+    final res = await AdminRepository.deleteCategory(category.categoryId);
+    if (!mounted) return;
+    setState(() => _busyCategoryIds.remove(category.categoryId));
+
+    _showResultSnackBar(res.message, success: res.success);
+    if (res.success) {
+      await _loadData();
+    }
+  }
+
+  Future<void> _deleteReview(ProductReview review) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xoá đánh giá này?'),
+        content: Text(
+          'Đánh giá ${review.rating} sao của ${review.displayAuthor} sẽ bị xoá vĩnh viễn.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Huỷ'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.saleRed),
+            child: const Text('Xoá đánh giá'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    setState(() => _busyReviewIds.add(review.reviewId));
+    final res = await AdminRepository.deleteReview(review.reviewId);
+    if (!mounted) return;
+    setState(() => _busyReviewIds.remove(review.reviewId));
+
+    _showResultSnackBar(res.message, success: res.success);
     if (res.success) {
       await _loadData();
     }
@@ -191,7 +377,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
               backgroundColor:
-                  targetActive ? AppColors.ink : AppColors.saleRed,
+                  targetActive ? context.colors.ink : AppColors.saleRed,
             ),
             child: Text(targetActive ? 'Mở khoá' : 'Khoá tài khoản'),
           ),
@@ -208,12 +394,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     if (!mounted) return;
     setState(() => _busyUserIds.remove(user.userId));
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message),
-        backgroundColor: res.success ? AppColors.ink : AppColors.saleRed,
-      ),
-    );
+    _showResultSnackBar(res.message, success: res.success);
     if (res.success) {
       await _loadData();
     }
@@ -254,20 +435,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     if (!mounted) return;
     setState(() => _busyUserIds.remove(user.userId));
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res.message),
-        backgroundColor: res.success ? AppColors.ink : AppColors.saleRed,
-      ),
-    );
+    _showResultSnackBar(res.message, success: res.success);
     if (res.success) {
       await _loadData();
     }
   }
 
   List<OrderModel> get _filteredOrders {
-    if (_orderStatusFilter == null) return _orders;
-    return _orders.where((o) => o.status == _orderStatusFilter).toList();
+    final q = _orderQuery.trim().toLowerCase();
+    return _orders.where((o) {
+      if (_orderStatusFilter != null && o.status != _orderStatusFilter) {
+        return false;
+      }
+      if (q.isEmpty) return true;
+      return '#${o.orderId}'.contains(q) ||
+          '${o.orderId}'.contains(q) ||
+          o.receiverName.toLowerCase().contains(q) ||
+          o.receiverPhone.toLowerCase().contains(q);
+    }).toList();
   }
 
   List<Product> get _filteredProducts {
@@ -294,6 +479,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    if (AuthSession.instance.user?.isAdmin != true) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('QUẢN TRỊ SIMMEN', style: AppTypography.appBarTitle),
+          bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(1),
+            child: Divider(height: 1),
+          ),
+        ),
+        body: const EmptyState(
+          icon: AppIcons.lock,
+          title: 'Không có quyền truy cập',
+          subtitle: 'Khu vực này chỉ dành cho tài khoản Quản trị viên SIMMEN.',
+        ),
+      );
+    }
+
     final summary = AdminRepository.computeSummary(
       _orders,
       _products,
@@ -317,7 +520,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       body: Column(
         children: [
-          // 1. Dải thống kê tổng quan 3 cột trên nền trắng
+          // 1. Dải thống kê tổng quan 3 cột
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             child: Row(
@@ -326,12 +529,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   value: AppFormatters.formatVnd(summary.totalRevenue),
                   label: 'Doanh thu',
                 ),
-                Container(width: 1, height: 28, color: AppColors.hairline),
+                Container(width: 1, height: 28, color: colors.hairline),
                 _AdminMetricCell(
                   value: '${summary.pendingOrdersCount}',
                   label: 'Chờ duyệt',
                 ),
-                Container(width: 1, height: 28, color: AppColors.hairline),
+                Container(width: 1, height: 28, color: colors.hairline),
                 _AdminMetricCell(
                   value: '${summary.totalProducts}',
                   label: summary.lowStockProducts > 0
@@ -343,37 +546,58 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           const Divider(height: 1),
 
-          // 2. Thanh chuyển 3 tab chính: Đơn hàng | Sản phẩm | Tài khoản
-          Row(
-            children: [
-              _SectionTabButton(
-                label: 'ĐƠN HÀNG (${_orders.length})',
-                selected: _sectionTab == 0,
-                onTap: () => setState(() => _sectionTab = 0),
-              ),
-              _SectionTabButton(
-                label: 'SẢN PHẨM (${_products.length})',
-                selected: _sectionTab == 1,
-                onTap: () => setState(() => _sectionTab = 1),
-              ),
-              _SectionTabButton(
-                label: 'TÀI KHOẢN (${_users.length})',
-                selected: _sectionTab == 2,
-                onTap: () => setState(() => _sectionTab = 2),
-              ),
-            ],
+          // 2. Thanh chuyển 6 tab quản trị (cuộn ngang gọn gàng)
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: [
+                _SectionTabButton(
+                  label: 'ĐƠN HÀNG (${_orders.length})',
+                  selected: _sectionTab == 0,
+                  onTap: () => setState(() => _sectionTab = 0),
+                ),
+                _SectionTabButton(
+                  label: 'SẢN PHẨM (${_products.length})',
+                  selected: _sectionTab == 1,
+                  onTap: () => setState(() => _sectionTab = 1),
+                ),
+                _SectionTabButton(
+                  label: 'DANH MỤC (${_categories.length})',
+                  selected: _sectionTab == 2,
+                  onTap: () => setState(() => _sectionTab = 2),
+                ),
+                _SectionTabButton(
+                  label: 'DOANH THU',
+                  selected: _sectionTab == 3,
+                  onTap: () => setState(() => _sectionTab = 3),
+                ),
+                _SectionTabButton(
+                  label: 'ĐÁNH GIÁ (${_reviews.length})',
+                  selected: _sectionTab == 4,
+                  onTap: () => setState(() => _sectionTab = 4),
+                ),
+                _SectionTabButton(
+                  label: 'TÀI KHOẢN (${_users.length})',
+                  selected: _sectionTab == 5,
+                  onTap: () => setState(() => _sectionTab = 5),
+                ),
+              ],
+            ),
           ),
           const Divider(height: 1),
 
           // 3. Nội dung từng tab
           Expanded(
             child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(color: AppColors.ink),
+                ? Center(
+                    child: CircularProgressIndicator(color: colors.ink),
                   )
                 : _error != null &&
                         _orders.isEmpty &&
                         _products.isEmpty &&
+                        _categories.isEmpty &&
                         _users.isEmpty
                     ? EmptyState(
                         icon: AppIcons.info,
@@ -382,11 +606,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         actionLabel: 'Thử lại',
                         onAction: _loadData,
                       )
-                    : _sectionTab == 0
-                        ? _buildOrdersTab()
-                        : _sectionTab == 1
-                            ? _buildProductsTab()
-                            : _buildUsersTab(),
+                    : switch (_sectionTab) {
+                        0 => _buildOrdersTab(),
+                        1 => _buildProductsTab(),
+                        2 => _buildCategoriesTab(),
+                        3 => _buildRevenueTab(),
+                        4 => _buildReviewsTab(),
+                        _ => _buildUsersTab(),
+                      },
           ),
         ],
       ),
@@ -394,6 +621,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildOrdersTab() {
+    final colors = context.colors;
     const filters = [
       (null, 'Tất cả'),
       (0, 'Đơn mới'),
@@ -405,8 +633,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
+          child: TextField(
+            onChanged: (v) => setState(() => _orderQuery = v),
+            decoration: const InputDecoration(
+              hintText: 'Tìm mã đơn (#), tên hoặc SĐT người nhận...',
+              prefixIcon: Icon(AppIcons.search, size: 17),
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+            ),
+          ),
+        ),
         SizedBox(
-          height: 44,
+          height: 40,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -423,7 +666,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: selected ? AppColors.ink : Colors.transparent,
+                        color: selected ? colors.ink : Colors.transparent,
                         width: 2,
                       ),
                     ),
@@ -433,8 +676,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                      color:
-                          selected ? AppColors.ink : AppColors.textSecondary,
+                      color: selected ? colors.ink : colors.textSecondary,
                     ),
                   ),
                 ),
@@ -445,7 +687,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         const Divider(height: 1),
         Expanded(
           child: RefreshIndicator(
-            color: AppColors.ink,
+            color: colors.ink,
             onRefresh: _loadData,
             child: orders.isEmpty
                 ? ListView(
@@ -454,7 +696,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       EmptyState(
                         icon: AppIcons.orders,
                         title: 'Không có đơn hàng nào',
-                        subtitle: 'Chưa có đơn hàng ở trạng thái này.',
+                        subtitle: 'Không tìm thấy đơn hàng khớp bộ lọc.',
                       ),
                     ],
                   )
@@ -485,25 +727,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
-                                        '#${order.orderId}  •  ${order.receiverName}',
-                                        style: const TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w700,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures()
-                                          ],
+                                      Expanded(
+                                        child: Text(
+                                          '#${order.orderId}  •  ${order.receiverName}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures()
+                                            ],
+                                          ),
                                         ),
                                       ),
+                                      const SizedBox(width: 8),
                                       OrderStatusPill(status: order.status),
                                     ],
                                   ),
                                   const SizedBox(height: 5),
                                   Text(
                                     '${order.receiverPhone}  •  ${AppFormatters.formatDateTime(order.orderDate)}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.textSecondary,
+                                      color: colors.textSecondary,
                                     ),
                                   ),
                                   const SizedBox(height: 6),
@@ -513,9 +760,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                     children: [
                                       Text(
                                         '${order.totalQuantity} sản phẩm  •  ${order.paymentMethod == 'BANK_TRANSFER' ? 'Chuyển khoản' : 'COD'}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12.5,
-                                          color: AppColors.textSecondary,
+                                          color: colors.textSecondary,
                                         ),
                                       ),
                                       Text(
@@ -567,8 +814,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                                 _changeOrderStatus(order, 3),
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor: AppColors.saleRed,
-                                          side: const BorderSide(
-                                            color: AppColors.hairline,
+                                          side: BorderSide(
+                                            color: colors.hairline,
                                           ),
                                           shape: RoundedRectangleBorder(
                                             borderRadius:
@@ -626,6 +873,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildProductsTab() {
+    final colors = context.colors;
     final products = _filteredProducts;
     return Column(
       children: [
@@ -668,7 +916,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         const Divider(height: 1),
         Expanded(
           child: RefreshIndicator(
-            color: AppColors.ink,
+            color: colors.ink,
             onRefresh: _loadData,
             child: products.isEmpty
                 ? ListView(
@@ -715,8 +963,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                             fontSize: 13,
                                             fontWeight: FontWeight.w600,
                                             color: p.active
-                                                ? AppColors.textPrimary
-                                                : AppColors.textMuted,
+                                                ? colors.textPrimary
+                                                : colors.textMuted,
                                           ),
                                         ),
                                       ),
@@ -730,16 +978,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                           ),
                                           decoration: BoxDecoration(
                                             border: Border.all(
-                                              color: AppColors.hairline,
+                                              color: colors.hairline,
                                             ),
                                             borderRadius:
                                                 BorderRadius.circular(2),
                                           ),
-                                          child: const Text(
+                                          child: Text(
                                             'Đang ẩn',
                                             style: TextStyle(
                                               fontSize: 10,
-                                              color: AppColors.textSecondary,
+                                              color: colors.textSecondary,
                                             ),
                                           ),
                                         ),
@@ -762,7 +1010,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                               : FontWeight.w400,
                                           color: p.stock <= 5
                                               ? AppColors.saleRed
-                                              : AppColors.textSecondary,
+                                              : colors.textSecondary,
                                           fontFeatures: const [
                                             FontFeature.tabularFigures()
                                           ],
@@ -783,17 +1031,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                 p.active ? AppIcons.eye : AppIcons.eyeOff,
                                 size: 17,
                                 color: p.active
-                                    ? AppColors.textSecondary
-                                    : AppColors.textMuted,
+                                    ? colors.textSecondary
+                                    : colors.textMuted,
                               ),
                             ),
                             IconButton(
                               tooltip: 'Chỉnh sửa',
                               onPressed: () => _openProductForm(product: p),
-                              icon: const Icon(
+                              icon: Icon(
                                 AppIcons.edit,
                                 size: 17,
-                                color: AppColors.ink,
+                                color: colors.ink,
                               ),
                             ),
                           ],
@@ -807,7 +1055,395 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
+  Widget _buildCategoriesTab() {
+    final colors = context.colors;
+    final productCounts = <int, int>{};
+    for (final p in _products) {
+      productCounts[p.categoryId] = (productCounts[p.categoryId] ?? 0) + 1;
+    }
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${_categories.length} danh mục sản phẩm',
+                style: TextStyle(fontSize: 13, color: colors.textSecondary),
+              ),
+              SizedBox(
+                height: 38,
+                child: ElevatedButton.icon(
+                  onPressed: () => _openCategoryForm(),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  icon: const Icon(AppIcons.plus, size: 15),
+                  label: const Text(
+                    'Thêm danh mục',
+                    style: TextStyle(fontSize: 12.5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: RefreshIndicator(
+            color: colors.ink,
+            onRefresh: _loadData,
+            child: _categories.isEmpty
+                ? ListView(
+                    children: const [
+                      SizedBox(height: 60),
+                      EmptyState(
+                        icon: AppIcons.layers,
+                        title: 'Chưa có danh mục',
+                        subtitle: 'Nhấn "Thêm danh mục" để tạo nhóm sản phẩm mới.',
+                      ),
+                    ],
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    itemCount: _categories.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final cat = _categories[index];
+                      final count = productCounts[cat.categoryId] ?? 0;
+                      final isBusy = _busyCategoryIds.contains(cat.categoryId);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        cat.categoryName,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: colors.textPrimary,
+                                        ),
+                                      ),
+                                      _UserBadge(
+                                        label: cat.groupType,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    cat.description.isNotEmpty
+                                        ? '$count sản phẩm  •  ${cat.description}'
+                                        : '$count sản phẩm',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Sửa danh mục',
+                              onPressed: isBusy
+                                  ? null
+                                  : () => _openCategoryForm(category: cat),
+                              icon: Icon(
+                                AppIcons.edit,
+                                size: 17,
+                                color: colors.ink,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Xoá danh mục',
+                              onPressed: isBusy
+                                  ? null
+                                  : () => _deleteCategory(cat),
+                              icon: const Icon(
+                                AppIcons.trash,
+                                size: 17,
+                                color: AppColors.saleRed,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRevenueTab() {
+    final colors = context.colors;
+    final maxRevenue = _dailyRevenue.fold<int>(
+      0,
+      (m, e) => e.dailyRevenue > m ? e.dailyRevenue : m,
+    );
+    final totalPeriodRevenue = _dailyRevenue.fold<int>(
+      0,
+      (s, e) => s + e.dailyRevenue,
+    );
+    final totalCompletedOrders = _dailyRevenue.fold<int>(
+      0,
+      (s, e) => s + e.completedOrders,
+    );
+
+    return RefreshIndicator(
+      color: colors.ink,
+      onRefresh: _loadData,
+      child: _dailyRevenue.isEmpty
+          ? ListView(
+              children: const [
+                SizedBox(height: 60),
+                EmptyState(
+                  icon: AppIcons.barChart,
+                  title: 'Chưa có doanh thu hoàn thành',
+                  subtitle:
+                      'Doanh thu theo ngày sẽ hiển thị khi có đơn hàng Hoàn thành.',
+                ),
+              ],
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.all(20),
+              itemCount: _dailyRevenue.length + 1,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: colors.subtle,
+                        border: Border.all(color: colors.hairline),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${_dailyRevenue.length} ngày gần nhất',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                AppFormatters.formatVnd(totalPeriodRevenue),
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            '$totalCompletedOrders đơn hoàn thành',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                final item = _dailyRevenue[index - 1];
+                final ratio =
+                    maxRevenue > 0 ? item.dailyRevenue / maxRevenue : 0.0;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            item.date != null
+                                ? AppFormatters.formatDate(item.date!)
+                                : '--/--/----',
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          Text(
+                            AppFormatters.formatVnd(item.dailyRevenue),
+                            style: AppTypography.priceRegular,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: LinearProgressIndicator(
+                                value: ratio.clamp(0.04, 1.0),
+                                minHeight: 6,
+                                backgroundColor: colors.subtle,
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(colors.ink),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            '${item.completedOrders} đơn',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildReviewsTab() {
+    final colors = context.colors;
+    final productNames = {
+      for (final p in _products) p.productId: p.productName,
+    };
+
+    return RefreshIndicator(
+      color: colors.ink,
+      onRefresh: _loadData,
+      child: _reviews.isEmpty
+          ? ListView(
+              children: const [
+                SizedBox(height: 60),
+                EmptyState(
+                  icon: AppIcons.star,
+                  title: 'Chưa có đánh giá nào',
+                  subtitle:
+                      'Đánh giá từ khách hàng đã mua sẽ hiển thị tại đây.',
+                ),
+              ],
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: _reviews.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final r = _reviews[index];
+                final isBusy = _busyReviewIds.contains(r.reviewId);
+                final productName =
+                    productNames[r.productId] ?? 'Sản phẩm #${r.productId}';
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              productName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Text(
+                                  '${r.displayAuthor}  •  Đơn #${r.orderId}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ...List.generate(
+                                  5,
+                                  (i) => Icon(
+                                    AppIcons.starFill,
+                                    size: 12,
+                                    color: i < r.rating
+                                        ? AppColors.warningAmber
+                                        : colors.hairline,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (r.comment.trim().isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                r.comment,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.4,
+                                  color: colors.textPrimary,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 4),
+                            Text(
+                              AppFormatters.formatDateTime(r.createdAt),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Xoá đánh giá',
+                        onPressed: isBusy ? null : () => _deleteReview(r),
+                        icon: const Icon(
+                          AppIcons.trash,
+                          size: 17,
+                          color: AppColors.saleRed,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
   Widget _buildUsersTab() {
+    final colors = context.colors;
     const filters = [
       ('ALL', 'Tất cả'),
       ('ACTIVE', 'Hoạt động'),
@@ -852,7 +1488,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: selected ? AppColors.ink : Colors.transparent,
+                        color: selected ? colors.ink : Colors.transparent,
                         width: 2,
                       ),
                     ),
@@ -862,8 +1498,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                      color:
-                          selected ? AppColors.ink : AppColors.textSecondary,
+                      color: selected ? colors.ink : colors.textSecondary,
                     ),
                   ),
                 ),
@@ -874,7 +1509,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         const Divider(height: 1),
         Expanded(
           child: RefreshIndicator(
-            color: AppColors.ink,
+            color: colors.ink,
             onRefresh: _loadData,
             child: users.isEmpty
                 ? ListView(
@@ -907,11 +1542,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                   width: 40,
                                   height: 40,
                                   decoration: BoxDecoration(
-                                    color: AppColors.pureWhite,
+                                    color: colors.surface,
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: u.active
-                                          ? AppColors.hairline
+                                          ? colors.hairline
                                           : AppColors.saleRed,
                                     ),
                                   ),
@@ -924,8 +1559,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                       color: u.active
-                                          ? AppColors.ink
-                                          : AppColors.textMuted,
+                                          ? colors.ink
+                                          : colors.textMuted,
                                     ),
                                   ),
                                 ),
@@ -947,14 +1582,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                               fontSize: 14,
                                               fontWeight: FontWeight.w600,
                                               color: u.active
-                                                  ? AppColors.textPrimary
-                                                  : AppColors.textMuted,
+                                                  ? colors.textPrimary
+                                                  : colors.textMuted,
                                             ),
                                           ),
                                           if (u.isAdmin)
-                                            const _UserBadge(
+                                            _UserBadge(
                                               label: 'ADMIN',
-                                              color: AppColors.ink,
+                                              color: colors.ink,
                                             ),
                                           if (!u.active)
                                             const _UserBadge(
@@ -962,9 +1597,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                               color: AppColors.saleRed,
                                             ),
                                           if (isSelf)
-                                            const _UserBadge(
+                                            _UserBadge(
                                               label: 'BẠN',
-                                              color: AppColors.textSecondary,
+                                              color: colors.textSecondary,
                                             ),
                                         ],
                                       ),
@@ -972,10 +1607,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                       Text(
                                         '@${u.username}'
                                         '${u.phone.isNotEmpty ? '  •  ${u.phone}' : ''}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
-                                          color: AppColors.textSecondary,
-                                          fontFeatures: [
+                                          color: colors.textSecondary,
+                                          fontFeatures: const [
                                             FontFeature.tabularFigures()
                                           ],
                                         ),
@@ -984,9 +1619,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                         const SizedBox(height: 2),
                                         Text(
                                           u.email,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12,
-                                            color: AppColors.textSecondary,
+                                            color: colors.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -996,9 +1631,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                           u.address,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11.5,
-                                            color: AppColors.textMuted,
+                                            color: colors.textMuted,
                                           ),
                                         ),
                                       ],
@@ -1022,8 +1657,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                               style: OutlinedButton.styleFrom(
                                                 foregroundColor:
                                                     AppColors.saleRed,
-                                                side: const BorderSide(
-                                                  color: AppColors.hairline,
+                                                side: BorderSide(
+                                                  color: colors.hairline,
                                                 ),
                                                 shape: RoundedRectangleBorder(
                                                   borderRadius:
@@ -1069,9 +1704,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                             ? null
                                             : () => _toggleUserRole(u),
                                         style: OutlinedButton.styleFrom(
-                                          foregroundColor: AppColors.ink,
-                                          side: const BorderSide(
-                                            color: AppColors.hairline,
+                                          foregroundColor: colors.ink,
+                                          side: BorderSide(
+                                            color: colors.hairline,
                                           ),
                                           shape: RoundedRectangleBorder(
                                             borderRadius:
@@ -1141,6 +1776,7 @@ class _AdminMetricCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
@@ -1151,11 +1787,11 @@ class _AdminMetricCell extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-                fontFeatures: [FontFeature.tabularFigures()],
+                color: colors.textPrimary,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(height: 3),
@@ -1164,9 +1800,9 @@ class _AdminMetricCell extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
           ],
@@ -1189,30 +1825,30 @@ class _SectionTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: selected ? AppColors.ink : Colors.transparent,
-                width: 2,
-              ),
+    final colors = context.colors;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? colors.ink : Colors.transparent,
+              width: 2,
             ),
           ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              letterSpacing: 0.4,
-              color: selected ? AppColors.ink : AppColors.textSecondary,
-            ),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            letterSpacing: 0.4,
+            color: selected ? colors.ink : colors.textSecondary,
           ),
         ),
       ),

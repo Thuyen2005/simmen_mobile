@@ -64,7 +64,7 @@ class CategoryStrip extends StatelessWidget {
                     width: 78,
                     height: 94,
                     decoration: BoxDecoration(
-                      color: AppColors.studioGray,
+                      color: context.colors.subtle,
                       borderRadius: BorderRadius.circular(2),
                     ),
                     child: AppImage(
@@ -80,10 +80,10 @@ class CategoryStrip extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
+                      color: context.colors.textPrimary,
                     ),
                   ),
                 ],

@@ -4,6 +4,7 @@ import 'package:simmen_mobile/core/constants/app_colors.dart';
 import 'package:simmen_mobile/core/constants/app_icons.dart';
 import 'package:simmen_mobile/core/navigation/app_page_route.dart';
 import 'package:simmen_mobile/core/theme/app_typography.dart';
+import 'package:simmen_mobile/core/theme/theme_controller.dart';
 import 'package:simmen_mobile/core/widgets/simmen_logo.dart';
 import 'package:simmen_mobile/features/auth/models/user_model.dart';
 import 'package:simmen_mobile/features/auth/screens/login_screen.dart';
@@ -63,10 +64,10 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _buildAppBarTitle() {
+  Widget _buildAppBarTitle(BuildContext context) {
     switch (_selectedIndex) {
       case 0:
-        return const SimmenLogo(fontSize: 17);
+        return SimmenLogo(fontSize: 17, color: context.colors.ink);
       case 1:
         return const Text('SẢN PHẨM', style: AppTypography.appBarTitle);
       case 2:
@@ -92,6 +93,7 @@ class _MainShellState extends State<MainShell> {
       ),
     ];
 
+    final colors = context.colors;
     return Scaffold(
       appBar: AppBar(
         leading: Builder(
@@ -101,7 +103,7 @@ class _MainShellState extends State<MainShell> {
             onPressed: () => Scaffold.of(ctx).openDrawer(),
           ),
         ),
-        title: _buildAppBarTitle(),
+        title: _buildAppBarTitle(context),
         actions: [
           IconButton(
             tooltip: 'Tìm kiếm',
@@ -121,17 +123,17 @@ class _MainShellState extends State<MainShell> {
                         width: 26,
                         height: 26,
                         decoration: BoxDecoration(
-                          color: AppColors.ink,
+                          color: colors.ink,
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.hairline, width: 1),
+                          border: Border.all(color: colors.hairline, width: 1),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           user.fullName.isNotEmpty
                               ? user.fullName[0].toUpperCase()
                               : 'S',
-                          style: const TextStyle(
-                            color: AppColors.pureWhite,
+                          style: TextStyle(
+                            color: colors.onInk,
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                           ),
@@ -148,7 +150,7 @@ class _MainShellState extends State<MainShell> {
         ),
       ),
       drawer: Drawer(
-        backgroundColor: AppColors.pureWhite,
+        backgroundColor: colors.surface,
         child: SafeArea(
           child: Column(
             children: [
@@ -157,7 +159,7 @@ class _MainShellState extends State<MainShell> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const SimmenLogo(fontSize: 19),
+                    SimmenLogo(fontSize: 19, color: colors.ink),
                     IconButton(
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(AppIcons.close, size: 20),
@@ -277,6 +279,30 @@ class _MainShellState extends State<MainShell> {
                         AppPageRoute.push(context, const OrderHistoryScreen());
                       },
                     ),
+                    const Divider(height: 1),
+                    ValueListenableBuilder<ThemeMode>(
+                      valueListenable: ThemeController.instance.themeMode,
+                      builder: (context, mode, _) {
+                        final isDark = mode == ThemeMode.dark;
+                        return SwitchListTile(
+                          secondary: Icon(
+                            isDark ? AppIcons.moon : AppIcons.sun,
+                            size: 20,
+                          ),
+                          title: const Text(
+                            'Chế độ tối',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          value: isDark,
+                          activeThumbColor: colors.onInk,
+                          activeTrackColor: colors.ink,
+                          onChanged: (_) => ThemeController.instance.toggle(),
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -343,10 +369,11 @@ class _SimmenBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.pureWhite,
-        border: Border(top: BorderSide(color: AppColors.hairline)),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.hairline)),
       ),
       child: SafeArea(
         top: false,
@@ -423,7 +450,8 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.ink : AppColors.textMuted;
+    final colors = context.colors;
+    final color = active ? colors.ink : colors.textMuted;
     return Expanded(
       child: InkWell(
         onTap: onTap,
@@ -437,7 +465,7 @@ class _NavItem extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 width: active ? 28 : 0,
                 height: 2,
-                color: AppColors.ink,
+                color: colors.ink,
               ),
             ),
             Column(
@@ -445,7 +473,8 @@ class _NavItem extends StatelessWidget {
               children: [
                 Badge(
                   isLabelVisible: badgeCount > 0,
-                  backgroundColor: AppColors.ink,
+                  backgroundColor: colors.ink,
+                  textColor: colors.onInk,
                   label: Text(
                     '$badgeCount',
                     style: const TextStyle(fontSize: 9.5),

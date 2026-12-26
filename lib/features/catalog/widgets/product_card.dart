@@ -25,6 +25,7 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final discount = product.discountPercent;
     final photo = AppImage(
       path: product.image,
@@ -46,7 +47,7 @@ class ProductCard extends StatelessWidget {
                 Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: AppColors.studioGray,
+                    color: colors.subtle,
                     borderRadius: BorderRadius.circular(2),
                   ),
                   child: heroTag != null
@@ -63,11 +64,11 @@ class ProductCard extends StatelessWidget {
                         horizontal: 7,
                         vertical: 3,
                       ),
-                      color: AppColors.ink,
-                      child: const Text(
+                      color: colors.ink,
+                      child: Text(
                         'XẢ HÀNG',
                         style: TextStyle(
-                          color: AppColors.pureWhite,
+                          color: colors.onInk,
                           fontSize: 9.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.5,
@@ -84,11 +85,11 @@ class ProductCard extends StatelessWidget {
                         horizontal: 6,
                         vertical: 3,
                       ),
-                      color: Colors.white.withValues(alpha: 0.92),
-                      child: const Text(
+                      color: colors.floatingBg,
+                      child: Text(
                         'NEW',
                         style: TextStyle(
-                          color: AppColors.ink,
+                          color: colors.ink,
                           fontSize: 9.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.5,
@@ -112,10 +113,10 @@ class ProductCard extends StatelessWidget {
                           width: 28,
                           height: 28,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.92),
+                            color: colors.floatingBg,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AppColors.hairline,
+                              color: colors.hairline,
                               width: 0.5,
                             ),
                           ),
@@ -126,7 +127,7 @@ class ProductCard extends StatelessWidget {
                             child: Icon(
                               isFav ? AppIcons.heartActive : AppIcons.heart,
                               size: 14.5,
-                              color: isFav ? AppColors.saleRed : AppColors.ink,
+                              color: isFav ? AppColors.saleRed : colors.ink,
                             ),
                           ),
                         ),
@@ -146,11 +147,11 @@ class ProductCard extends StatelessWidget {
                           horizontal: 10,
                           vertical: 4,
                         ),
-                        color: AppColors.ink,
-                        child: const Text(
+                        color: colors.ink,
+                        child: Text(
                           'HẾT HÀNG',
                           style: TextStyle(
-                            color: AppColors.pureWhite,
+                            color: colors.onInk,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -174,18 +175,18 @@ class ProductCard extends StatelessWidget {
                         width: 28,
                         height: 28,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.92),
+                          color: colors.floatingBg,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.hairline,
+                            color: colors.hairline,
                             width: 0.5,
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(
+                        child: Icon(
                           AppIcons.bagAdd,
                           size: 14.5,
-                          color: AppColors.ink,
+                          color: colors.ink,
                         ),
                       ),
                     ),

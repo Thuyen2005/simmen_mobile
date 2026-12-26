@@ -154,13 +154,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: AppColors.ink,
+          backgroundColor: context.colors.ink,
           content: Text(
             'Đã thêm ${_product.productName} (Size $_selectedSize) vào giỏ',
           ),
           action: SnackBarAction(
             label: 'XEM GIỎ',
-            textColor: Colors.white,
+            textColor: context.colors.onInk,
             onPressed: () => AppPageRoute.push(context, const CartScreen()),
           ),
         ),
@@ -170,6 +170,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final discount = _product.discountPercent;
     final photos = _product.galleryImages;
     final sizeStock = _product.stockForSize(_selectedSize);
@@ -185,7 +186,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           SliverAppBar(
             expandedHeight: 430,
             pinned: true,
-            backgroundColor: AppColors.pureWhite,
+            backgroundColor: colors.surface,
             surfaceTintColor: Colors.transparent,
             leading: Padding(
               padding: const EdgeInsets.all(8),
@@ -203,7 +204,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: _FloatingCircleButton(
                       icon: isFav ? AppIcons.heartActive : AppIcons.heart,
-                      iconColor: isFav ? AppColors.saleRed : AppColors.ink,
+                      iconColor: isFav ? AppColors.saleRed : colors.ink,
                       onTap: () =>
                           WishlistController.instance.toggle(_product.productId),
                     ),
@@ -233,7 +234,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   fit: StackFit.expand,
                   children: [
                     Container(
-                      color: AppColors.studioGray,
+                      color: colors.subtle,
                       child: PageView.builder(
                         controller: _galleryController,
                         itemCount: photos.length,
@@ -260,11 +261,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             horizontal: 10,
                             vertical: 5,
                           ),
-                          color: AppColors.ink,
-                          child: const Text(
+                          color: colors.ink,
+                          child: Text(
                             'XẢ HÀNG',
                             style: TextStyle(
-                              color: AppColors.pureWhite,
+                              color: colors.onInk,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.6,
@@ -428,10 +429,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           const SizedBox(width: 4),
                           Text(
                             '${avgRating.toStringAsFixed(1)} (${_reviews.length} đánh giá)',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
+                              color: colors.textPrimary,
                               decoration: TextDecoration.underline,
                             ),
                           ),
@@ -454,11 +455,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                       GestureDetector(
                         onTap: () => setState(() => _selectedTab = 1),
-                        child: const Text(
+                        child: Text(
                           'Hướng dẫn chọn size',
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                             decoration: TextDecoration.underline,
                           ),
                         ),
@@ -496,7 +497,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                       Container(
                         decoration: BoxDecoration(
-                          border: Border.all(color: AppColors.hairline),
+                          border: Border.all(color: colors.hairline),
                           borderRadius: BorderRadius.circular(2),
                         ),
                         child: Row(
@@ -533,9 +534,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       border: Border.symmetric(
-                        horizontal: BorderSide(color: AppColors.hairline),
+                        horizontal: BorderSide(color: colors.hairline),
                       ),
                     ),
                     child: const Row(
@@ -562,9 +563,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   const SizedBox(height: 20),
 
                   Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       border: Border(
-                        bottom: BorderSide(color: AppColors.hairline),
+                        bottom: BorderSide(color: colors.hairline),
                       ),
                     ),
                     child: SingleChildScrollView(
@@ -589,10 +590,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       _product.description.isNotEmpty
                           ? _product.description
                           : 'Thiết kế tối giản chuẩn phong cách SIMMEN Menswear.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         height: 1.6,
-                        color: AppColors.textPrimary,
+                        color: colors.textPrimary,
                       ),
                     )
                   else if (_selectedTab == 1)
@@ -664,9 +665,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        decoration: const BoxDecoration(
-          color: AppColors.pureWhite,
-          border: Border(top: BorderSide(color: AppColors.hairline)),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border(top: BorderSide(color: colors.hairline)),
         ),
         child: SafeArea(
           top: false,
@@ -697,6 +698,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _tabButton(String label, int index) {
+    final colors = context.colors;
     final active = _selectedTab == index;
     return GestureDetector(
       onTap: () => setState(() => _selectedTab = index),
@@ -705,7 +707,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: active ? AppColors.ink : Colors.transparent,
+              color: active ? colors.ink : Colors.transparent,
               width: 2,
             ),
           ),
@@ -715,7 +717,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-            color: active ? AppColors.ink : AppColors.textSecondary,
+            color: active ? colors.ink : colors.textSecondary,
           ),
         ),
       ),
@@ -725,21 +727,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
 class _FloatingCircleButton extends StatelessWidget {
   final IconData icon;
-  final Color iconColor;
+  final Color? iconColor;
   final VoidCallback onTap;
   final int badgeCount;
 
   const _FloatingCircleButton({
     required this.icon,
-    this.iconColor = AppColors.ink,
+    this.iconColor,
     required this.onTap,
     this.badgeCount = 0,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Material(
-      color: Colors.white.withValues(alpha: 0.92),
+      color: colors.floatingBg,
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,
@@ -750,9 +753,10 @@ class _FloatingCircleButton extends StatelessWidget {
           child: Center(
             child: Badge(
               isLabelVisible: badgeCount > 0,
-              backgroundColor: AppColors.ink,
+              backgroundColor: colors.ink,
+              textColor: colors.onInk,
               label: Text('$badgeCount', style: const TextStyle(fontSize: 10)),
-              child: Icon(icon, size: 20, color: iconColor),
+              child: Icon(icon, size: 20, color: iconColor ?? colors.ink),
             ),
           ),
         ),
@@ -774,10 +778,11 @@ class _ServiceColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Expanded(
       child: Column(
         children: [
-          Icon(icon, size: 20, color: AppColors.ink),
+          Icon(icon, size: 20, color: colors.ink),
           const SizedBox(height: 6),
           Text(
             title,
@@ -788,9 +793,9 @@ class _ServiceColumn extends StatelessWidget {
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10.5,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
         ],
@@ -802,25 +807,26 @@ class _ServiceColumn extends StatelessWidget {
 class _SizeGuideTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Table(
-      border: const TableBorder(
-        top: BorderSide(color: AppColors.hairline),
-        bottom: BorderSide(color: AppColors.hairline),
-        horizontalInside: BorderSide(color: AppColors.hairline),
+      border: TableBorder(
+        top: BorderSide(color: colors.hairline),
+        bottom: BorderSide(color: colors.hairline),
+        horizontalInside: BorderSide(color: colors.hairline),
       ),
-      children: const [
+      children: [
         TableRow(
-          decoration: BoxDecoration(color: AppColors.pureWhite),
-          children: [
+          decoration: BoxDecoration(color: colors.surface),
+          children: const [
             _Cell('SIZE', bold: true),
             _Cell('CHIỀU CAO', bold: true),
             _Cell('CÂN NẶNG', bold: true),
           ],
         ),
-        TableRow(children: [_Cell('M'), _Cell('1m60 - 1m68'), _Cell('52 - 60 kg')]),
-        TableRow(children: [_Cell('L'), _Cell('1m68 - 1m74'), _Cell('61 - 69 kg')]),
-        TableRow(children: [_Cell('XL'), _Cell('1m74 - 1m80'), _Cell('70 - 78 kg')]),
-        TableRow(children: [_Cell('XXL'), _Cell('1m78 - 1m86'), _Cell('79 - 88 kg')]),
+        const TableRow(children: [_Cell('M'), _Cell('1m60 - 1m68'), _Cell('52 - 60 kg')]),
+        const TableRow(children: [_Cell('L'), _Cell('1m68 - 1m74'), _Cell('61 - 69 kg')]),
+        const TableRow(children: [_Cell('XL'), _Cell('1m74 - 1m80'), _Cell('70 - 78 kg')]),
+        const TableRow(children: [_Cell('XXL'), _Cell('1m78 - 1m86'), _Cell('79 - 88 kg')]),
       ],
     );
   }
@@ -861,11 +867,12 @@ class _ProductReviewsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     if (loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 18),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18),
         child: Center(
-          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.ink),
+          child: CircularProgressIndicator(strokeWidth: 2, color: colors.ink),
         ),
       );
     }
@@ -875,14 +882,14 @@ class _ProductReviewsSection extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         decoration: BoxDecoration(
-          color: AppColors.studioGray,
+          color: colors.subtle,
           borderRadius: BorderRadius.circular(2),
         ),
-        child: const Text(
+        child: Text(
           'Chưa có đánh giá nào. Hãy đặt mua và hoàn thành đơn hàng để trở thành người đầu tiên đánh giá sản phẩm này.',
           style: TextStyle(
             fontSize: 13,
-            color: AppColors.textSecondary,
+            color: colors.textSecondary,
             height: 1.45,
           ),
         ),
@@ -895,7 +902,7 @@ class _ProductReviewsSection extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.studioGray,
+            color: colors.subtle,
             borderRadius: BorderRadius.circular(2),
           ),
           child: Row(
@@ -920,16 +927,16 @@ class _ProductReviewsSection extends StatelessWidget {
                         size: 15,
                         color: filled
                             ? const Color(0xFFD97706)
-                            : AppColors.textMuted,
+                            : colors.textMuted,
                       );
                     }),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     'Dựa trên ${reviews.length} đánh giá đã mua hàng',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],
@@ -960,9 +967,9 @@ class _ProductReviewsSection extends StatelessWidget {
                     ),
                     Text(
                       AppFormatters.formatDate(rev.createdAt),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
-                        color: AppColors.textMuted,
+                        color: colors.textMuted,
                       ),
                     ),
                   ],
@@ -975,7 +982,7 @@ class _ProductReviewsSection extends StatelessWidget {
                       size: 13,
                       color: i < rev.rating
                           ? const Color(0xFFD97706)
-                          : AppColors.textMuted,
+                          : colors.textMuted,
                     );
                   }),
                 ),
@@ -983,10 +990,10 @@ class _ProductReviewsSection extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     rev.comment,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       height: 1.45,
-                      color: AppColors.textPrimary,
+                      color: colors.textPrimary,
                     ),
                   ),
                 ],

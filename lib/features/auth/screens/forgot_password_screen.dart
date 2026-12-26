@@ -38,7 +38,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(result.message),
-        backgroundColor: result.success ? AppColors.ink : AppColors.saleRed,
+        backgroundColor:
+            result.success ? context.colors.ink : AppColors.saleRed,
       ),
     );
     if (result.success) Navigator.pop(context);
@@ -46,6 +47,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
       appBar: AppBar(
         title: const Text('QUÊN MẬT KHẨU', style: AppTypography.appBarTitle),
@@ -61,9 +63,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Nhập Email, Số điện thoại hoặc Tên đăng nhập đã đăng ký. Hệ thống sẽ gửi liên kết đặt lại mật khẩu về email của bạn.',
-                style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+                style: TextStyle(color: colors.textSecondary, height: 1.5),
               ),
               const SizedBox(height: 20),
               TextFormField(
@@ -80,12 +82,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _handleReset,
                   child: _isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: colors.onInk,
                           ),
                         )
                       : const Text('GỬI LIÊN KẾT ĐẶT LẠI'),

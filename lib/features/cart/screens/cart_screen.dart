@@ -67,12 +67,13 @@ class CartScreen extends StatelessWidget {
             return sum;
           });
 
+          final colors = context.colors;
           return Column(
             children: [
               // Thanh tiến trình Freeship tối giản
               Container(
                 width: double.infinity,
-                color: AppColors.pureWhite,
+                color: colors.surface,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Column(
@@ -91,10 +92,10 @@ class CartScreen extends StatelessWidget {
                     LinearProgressIndicator(
                       value: progress,
                       minHeight: 2.5,
-                      backgroundColor: AppColors.hairline,
+                      backgroundColor: colors.hairline,
                       color: remaining == 0
                           ? AppColors.successGreen
-                          : AppColors.ink,
+                          : colors.ink,
                     ),
                   ],
                 ),
@@ -126,12 +127,12 @@ class CartScreen extends StatelessWidget {
                         ScaffoldMessenger.of(context).clearSnackBars();
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            backgroundColor: AppColors.ink,
+                            backgroundColor: colors.ink,
                             content:
                                 Text('Đã xóa ${removed.product.productName}'),
                             action: SnackBarAction(
                               label: 'HOÀN TÁC',
-                              textColor: Colors.white,
+                              textColor: colors.onInk,
                               onPressed: () => cart.insertItem(index, removed),
                             ),
                           ),
@@ -164,10 +165,10 @@ class CartScreen extends StatelessWidget {
                                 const SizedBox(height: 4),
                                 Text(
                                   'Size ${item.size}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
-                                    color: AppColors.textSecondary,
+                                    color: colors.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 10),
@@ -198,7 +199,7 @@ class CartScreen extends StatelessWidget {
                             children: [
                               Container(
                                 decoration: BoxDecoration(
-                                  border: Border.all(color: AppColors.hairline),
+                                  border: Border.all(color: colors.hairline),
                                   borderRadius: BorderRadius.circular(2),
                                 ),
                                 child: Row(
@@ -258,11 +259,11 @@ class CartScreen extends StatelessWidget {
                                   HapticFeedback.selectionClick();
                                   cart.removeItem(index);
                                 },
-                                child: const Text(
+                                child: Text(
                                   'Xóa',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.textSecondary,
+                                    color: colors.textSecondary,
                                     decoration: TextDecoration.underline,
                                   ),
                                 ),
@@ -279,9 +280,9 @@ class CartScreen extends StatelessWidget {
               // Tóm tắt đơn hàng cố định phía dưới
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: const BoxDecoration(
-                  color: AppColors.pureWhite,
-                  border: Border(top: BorderSide(color: AppColors.hairline)),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  border: Border(top: BorderSide(color: colors.hairline)),
                 ),
                 child: SafeArea(
                   top: false,
@@ -290,9 +291,9 @@ class CartScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             'Tạm tính',
-                            style: TextStyle(color: AppColors.textSecondary),
+                            style: TextStyle(color: colors.textSecondary),
                           ),
                           Text(
                             AppFormatters.formatVnd(cart.subtotal),
@@ -307,9 +308,9 @@ class CartScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             'Phí vận chuyển',
-                            style: TextStyle(color: AppColors.textSecondary),
+                            style: TextStyle(color: colors.textSecondary),
                           ),
                           Text(
                             cart.shippingFee == 0

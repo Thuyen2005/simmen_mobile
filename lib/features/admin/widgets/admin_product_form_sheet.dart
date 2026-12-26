@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:simmen_mobile/core/config/supabase_config.dart';
 import 'package:simmen_mobile/core/constants/app_colors.dart';
 import 'package:simmen_mobile/core/constants/app_icons.dart';
 import 'package:simmen_mobile/core/network/storage_service.dart';
@@ -196,9 +197,9 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
           _imageCtrl.text = uploadRes.data!;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã tải ảnh lên Supabase Storage!'),
-            backgroundColor: AppColors.ink,
+          SnackBar(
+            content: const Text('Đã tải ảnh lên Supabase Storage!'),
+            backgroundColor: context.colors.ink,
           ),
         );
       } else {
@@ -281,6 +282,16 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
     setState(() => _saving = false);
 
     if (res.success) {
+      final oldImage = widget.product?.image.trim() ?? '';
+      final newImage = _imageCtrl.text.trim();
+      // Dọn ảnh cũ trên Storage nếu là ảnh Admin từng upload và đã được thay mới
+      if (oldImage.isNotEmpty &&
+          oldImage != newImage &&
+          oldImage.startsWith(SupabaseConfig.storageBaseUrl) &&
+          RegExp(r'/smn_\d{10,}\.\w+$').hasMatch(oldImage)) {
+        await StorageService.deleteProductImage(oldImage);
+      }
+      if (!mounted) return;
       Navigator.pop(context, res.data);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -300,15 +311,15 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
     if (currentUrl.isNotEmpty) {
       return AppImage(path: currentUrl, fit: BoxFit.cover);
     }
-    return const Center(
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(AppIcons.imagePlus, size: 22, color: AppColors.textMuted),
-          SizedBox(height: 4),
+          Icon(AppIcons.imagePlus, size: 22, color: context.colors.textMuted),
+          const SizedBox(height: 4),
           Text(
             'Chưa có ảnh',
-            style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+            style: TextStyle(fontSize: 10.5, color: context.colors.textMuted),
           ),
         ],
       ),
@@ -317,6 +328,7 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final maxHeight = MediaQuery.of(context).size.height * 0.88;
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -357,8 +369,8 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                     height: 106,
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
-                      color: AppColors.pureWhite,
-                      border: Border.all(color: AppColors.hairline),
+                      color: colors.surface,
+                      border: Border.all(color: colors.hairline),
                       borderRadius: BorderRadius.circular(2),
                     ),
                     child: Stack(
@@ -367,14 +379,14 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                         _buildImagePreview(),
                         if (_uploadingImage)
                           Container(
-                            color: Colors.white.withValues(alpha: 0.78),
+                            color: colors.surface.withValues(alpha: 0.78),
                             alignment: Alignment.center,
-                            child: const SizedBox(
+                            child: SizedBox(
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppColors.ink,
+                                color: colors.ink,
                               ),
                             ),
                           ),
@@ -390,8 +402,8 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                           onPressed:
                               _uploadingImage ? null : _pickAndUploadImage,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.ink,
-                            side: const BorderSide(color: AppColors.hairline),
+                            foregroundColor: colors.ink,
+                            side: BorderSide(color: colors.hairline),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(2),
                             ),
@@ -409,11 +421,11 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Ảnh tải lên sẽ tự động lưu vào bucket "products" trên Supabase Storage.',
                           style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                             height: 1.35,
                           ),
                         ),
@@ -541,12 +553,12 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
               ),
               if (_parsedSizes.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'Tồn kho chi tiết theo từng size:',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -614,12 +626,12 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                 child: ElevatedButton(
                   onPressed: (_saving || _uploadingImage) ? null : _submit,
                   child: _saving
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: colors.onInk,
                           ),
                         )
                       : Text(_isEditing ? 'LƯU THAY ĐỔI' : 'THÊM SẢN PHẨM'),
@@ -646,6 +658,7 @@ class _FlagToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return InkWell(
       onTap: () => onChanged(!value),
       child: Padding(
@@ -655,18 +668,18 @@ class _FlagToggleRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textPrimary,
+                  color: colors.textPrimary,
                 ),
               ),
             ),
             Switch(
               value: value,
-              activeThumbColor: AppColors.pureWhite,
-              activeTrackColor: AppColors.ink,
-              inactiveThumbColor: AppColors.textSecondary,
-              inactiveTrackColor: AppColors.hairline,
+              activeThumbColor: colors.onInk,
+              activeTrackColor: colors.ink,
+              inactiveThumbColor: colors.textSecondary,
+              inactiveTrackColor: colors.hairline,
               onChanged: onChanged,
             ),
           ],

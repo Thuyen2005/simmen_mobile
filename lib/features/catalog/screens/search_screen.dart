@@ -91,6 +91,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final hasQuery = _controller.text.trim().isNotEmpty;
 
     return Scaffold(
@@ -149,7 +150,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            border: Border.all(color: AppColors.hairline),
+                            border: Border.all(color: colors.hairline),
                             borderRadius: BorderRadius.circular(2),
                           ),
                           child: Text(
@@ -206,8 +207,8 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             )
           : _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: AppColors.ink),
+              ? Center(
+                  child: CircularProgressIndicator(color: colors.ink),
                 )
               : _results.isEmpty
                   ? const EmptyState(

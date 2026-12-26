@@ -15,6 +15,11 @@ class CatalogRepository {
     _cachedAllProducts = null;
   }
 
+  /// Xóa cache danh mục khi Admin thêm/sửa/xoá danh mục
+  static void invalidateCategoriesCache() {
+    _cachedCategories = null;
+  }
+
   static Future<List<Category>> getCategories({bool forceRefresh = false}) async {
     if (!forceRefresh &&
         _cachedCategories != null &&

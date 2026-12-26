@@ -80,7 +80,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(result.message),
-        backgroundColor: result.success ? AppColors.ink : AppColors.saleRed,
+        backgroundColor:
+            result.success ? context.colors.ink : AppColors.saleRed,
       ),
     );
     if (result.success) _loadOrders();
@@ -88,6 +89,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final filtered = _statusFilter == null
         ? _orders
         : _orders.where((e) => e.status == _statusFilter).toList();
@@ -104,8 +106,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         children: [
           Container(
             width: double.infinity,
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppColors.hairline)),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: colors.hairline)),
             ),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -123,8 +125,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           ),
           Expanded(
             child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(color: AppColors.ink),
+                ? Center(
+                    child: CircularProgressIndicator(color: colors.ink),
                   )
                 : filtered.isEmpty && _errorMessage != null
                     ? EmptyState(
@@ -140,7 +142,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                         title: 'Chưa có đơn hàng nào',
                       )
                     : RefreshIndicator(
-                        color: AppColors.ink,
+                        color: colors.ink,
                         onRefresh: _loadOrders,
                         child: ListView.separated(
                           itemCount: filtered.length,
@@ -194,9 +196,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                                 ),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 11.5,
-                                                  color: AppColors.textMuted,
+                                                  color: colors.textMuted,
                                                 ),
                                               ),
                                             ],
@@ -238,10 +240,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                                   order.items.length > 1
                                                       ? 'Size ${firstItem.size}   SL: ${firstItem.quantity} (+${order.items.length - 1} sp)'
                                                       : 'Size ${firstItem.size}   SL: ${firstItem.quantity}',
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 12,
-                                                    color:
-                                                        AppColors.textSecondary,
+                                                    color: colors.textSecondary,
                                                   ),
                                                 ),
                                               ],
@@ -252,11 +253,11 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                                             AppFormatters.formatVnd(
                                               firstItem.subTotal,
                                             ),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.w500,
                                               fontSize: 12.5,
-                                              color: AppColors.textSecondary,
-                                              fontFeatures: [
+                                              color: colors.textSecondary,
+                                              fontFeatures: const [
                                                 FontFeature.tabularFigures()
                                               ],
                                             ),
@@ -312,6 +313,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 
   Widget _filterBtn(String label, int? statusValue) {
+    final colors = context.colors;
     final selected = _statusFilter == statusValue;
     return GestureDetector(
       onTap: () => setState(() => _statusFilter = statusValue),
@@ -321,7 +323,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: selected ? AppColors.ink : Colors.transparent,
+              color: selected ? colors.ink : Colors.transparent,
               width: 1.8,
             ),
           ),
@@ -331,7 +333,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-            color: selected ? AppColors.ink : AppColors.textSecondary,
+            color: selected ? colors.ink : colors.textSecondary,
           ),
         ),
       ),
