@@ -635,3 +635,6 @@ CREATE POLICY "Allow delete products images"
     ON storage.objects FOR DELETE
     TO authenticated
     USING (bucket_id = 'products' AND public.is_admin());
+
+-- Làm mới Schema Cache của PostgREST ngay sau khi tạo hàm RPC mới
+NOTIFY pgrst, 'reload schema';
