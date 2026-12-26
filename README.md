@@ -13,7 +13,8 @@
 - **Yêu thích (Wishlist)**: Lưu bền vững trên thiết bị qua `SharedPreferences` và tự đồng bộ 2 chiều lên Supabase (`user_wishlists`) theo `user_id`, đồng bộ badge tức thì toàn app.
 - **Giỏ hàng & Thanh toán**: Kiểm tra tồn kho chi tiết theo từng size, đồng bộ 2 chiều lên Supabase (`user_cart_items`), tự động tính Freeship cho đơn từ `500.000đ`, thu gọn địa chỉ đã lưu, hỗ trợ **COD** và **Chuyển khoản ngân hàng** kèm **mã QR VietQR động** gắn sẵn số tiền & mã đơn.
 - **Đơn hàng, Đánh giá & Tài khoản**: Theo dõi tiến trình đơn 3 bước (`Đơn mới` → `Đang giao` → `Hoàn thành`), huỷ đơn bằng PostgreSQL RPC hoàn tồn kho tự động theo size, đánh giá 1–5 sao sản phẩm cho đơn đã hoàn thành, đăng nhập / đăng ký / chỉnh sửa thông tin / đổi mật khẩu / đặt lại mật khẩu.
-- **Quản trị SIMMEN (`role = 1`)**: Bảng điều khiển thống kê doanh thu, duyệt và cập nhật trạng thái đơn hàng, thêm/sửa/ẩn sản phẩm (kèm upload ảnh từ thiết bị lên Supabase Storage), và quản lý tài khoản người dùng (tìm kiếm, khoá/mở khoá, phân quyền Admin/Khách).
+- **Quản trị SIMMEN (`role = 1`)**: Bảng điều khiển thống kê doanh thu tổng quan & biểu đồ doanh thu theo ngày (`view_daily_revenue`), duyệt/tìm kiếm/cập nhật trạng thái đơn hàng, thêm/sửa/ẩn sản phẩm (kèm upload/dọn ảnh lên Supabase Storage), quản lý danh mục sản phẩm (`TOPS`/`BOTTOMS`), kiểm duyệt & xoá đánh giá, và quản lý tài khoản người dùng (tìm kiếm, khoá/mở khoá, phân quyền Admin/Khách).
+- **Giao diện Sáng / Tối (Dark Mode)**: Hỗ trợ chuyển đổi trực tiếp qua `ThemeController` (lưu bền vững bằng `SharedPreferences`) với hệ màu tối giản đồng bộ trên toàn bộ màn hình.
 
 ---
 
@@ -26,7 +27,7 @@ lib/
 │   ├── constants/     # Bảng màu, khoảng cách, bộ icon Lucide (AppIcons), thông tin thương hiệu
 │   ├── navigation/    # Hiệu ứng chuyển trang thống nhất (AppPageRoute)
 │   ├── network/       # DioClient, StorageService (upload/xoá ảnh) & ApiResult
-│   ├── theme/         # AppTheme (Be Vietnam Pro) & AppTypography (tabularFigures)
+│   ├── theme/         # AppTheme (Light & Dark), ThemeController & AppTypography (tabularFigures)
 │   ├── utils/         # Định dạng VNĐ/ngày/MD5 & Validators form
 │   └── widgets/       # Logo SimmenMark/SimmenLogo, AppImage, EmptyState, SectionHeader, Shimmer
 ├── features/
@@ -36,7 +37,7 @@ lib/
 │   ├── catalog/       # Trang chủ, Danh mục, Tìm kiếm, Chi tiết sản phẩm & CatalogRepository
 │   ├── orders/        # Thanh toán, Lịch sử đơn, Chi tiết đơn & OrderRepository (RPC)
 │   ├── profile/       # Trang tài khoản & chỉnh sửa hồ sơ
-│   ├── shell/         # MainShell (AppBar thống nhất, Drawer, BottomBar 4 tab)
+│   ├── shell/         # MainShell (AppBar thống nhất & BottomBar 4 tab)
 │   ├── splash/        # Màn hình chào SplashScreen
 │   └── wishlist/      # Danh sách yêu thích & WishlistController
 └── main.dart
