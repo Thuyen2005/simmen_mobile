@@ -3,15 +3,18 @@ import 'package:simmen_mobile/core/config/supabase_config.dart';
 import 'package:simmen_mobile/core/constants/app_colors.dart';
 import 'package:simmen_mobile/core/widgets/app_image.dart';
 import 'package:simmen_mobile/features/catalog/models/category.dart';
+import 'package:simmen_mobile/features/catalog/models/product.dart';
 
 /// Dải danh mục trực quan có ảnh chụp thực tế cho từng nhóm sản phẩm nam
 class CategoryStrip extends StatelessWidget {
   final List<Category> categories;
+  final List<Product> products;
   final void Function(Category category) onSelect;
 
   const CategoryStrip({
     super.key,
     required this.categories,
+    this.products = const [],
     required this.onSelect,
   });
 
@@ -30,6 +33,11 @@ class CategoryStrip extends StatelessWidget {
       case 6:
         return SupabaseConfig.productImageUrl('smn_31.jpg'); // Áo Khoác & Blazer
       default:
+        for (final p in products) {
+          if (p.categoryId == categoryId && p.image.trim().isNotEmpty) {
+            return p.image;
+          }
+        }
         return 'assets/images/products/default.jpg';
     }
   }

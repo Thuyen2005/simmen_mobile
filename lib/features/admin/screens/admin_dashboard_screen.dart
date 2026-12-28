@@ -38,6 +38,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   bool _loading = true;
   String? _error;
+  String? _ordersError;
+  String? _productsError;
+  String? _usersError;
+  String? _revenueError;
+  String? _reviewsError;
 
   List<OrderModel> _orders = [];
   List<Product> _products = [];
@@ -91,7 +96,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       _users = users;
       _dailyRevenue = dailyRevenue;
       _reviews = reviews;
-      _error = AdminRepository.lastError;
+      _ordersError = AdminRepository.ordersError;
+      _productsError = AdminRepository.productsError;
+      _usersError = AdminRepository.usersError;
+      _revenueError = AdminRepository.revenueError;
+      _reviewsError = AdminRepository.reviewsError;
+      _error = _ordersError ??
+          _productsError ??
+          _usersError ??
+          _revenueError ??
+          _reviewsError;
       _loading = false;
     });
   }
@@ -100,7 +114,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final colors = context.colors;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(
+          message,
+          style: TextStyle(color: success ? colors.onInk : Colors.white),
+        ),
         backgroundColor: success ? colors.ink : AppColors.saleRed,
       ),
     );
@@ -124,6 +141,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.saleRed,
+                foregroundColor: Colors.white,
               ),
               child: const Text('Xác nhận huỷ'),
             ),
@@ -187,6 +205,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final descCtrl = TextEditingController(text: category?.description ?? '');
     String groupType = category?.groupType == 'BOTTOMS' ? 'BOTTOMS' : 'TOPS';
     bool saving = false;
+    String? sheetError;
 
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -220,6 +239,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               const SizedBox(height: 12),
               TextField(
                 controller: nameCtrl,
+                onChanged: (_) {
+                  if (sheetError != null) {
+                    setSheetState(() => sheetError = null);
+                  }
+                },
                 decoration: const InputDecoration(labelText: 'Tên danh mục *'),
               ),
               const SizedBox(height: 12),
@@ -242,6 +266,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 maxLines: 2,
                 decoration: const InputDecoration(labelText: 'Mô tả danh mục'),
               ),
+              if (sheetError != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.saleRed.withValues(alpha: 0.08),
+                    border: Border.all(
+                      color: AppColors.saleRed.withValues(alpha: 0.45),
+                    ),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                  child: Text(
+                    sheetError!,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.saleRed,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
               SizedBox(
                 height: 46,
@@ -249,7 +297,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   onPressed: saving
                       ? null
                       : () async {
-                          setSheetState(() => saving = true);
+                          if (nameCtrl.text.trim().isEmpty) {
+                            setSheetState(
+                              () => sheetError = 'Vui lòng nhập tên danh mục.',
+                            );
+                            return;
+                          }
+                          setSheetState(() {
+                            saving = true;
+                            sheetError = null;
+                          });
                           final res = await AdminRepository.saveCategory(
                             categoryId: category?.categoryId,
                             categoryName: nameCtrl.text,
@@ -261,7 +318,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           if (res.success) {
                             Navigator.pop(sheetCtx, true);
                           } else {
-                            _showResultSnackBar(res.message, success: false);
+                            setSheetState(() => sheetError = res.message);
                           }
                         },
                   child: Text(
@@ -302,7 +359,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.saleRed),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.saleRed,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Xoá danh mục'),
           ),
         ],
@@ -336,7 +396,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.saleRed),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.saleRed,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Xoá đánh giá'),
           ),
         ],
@@ -378,6 +441,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor:
                   targetActive ? context.colors.ink : AppColors.saleRed,
+              foregroundColor:
+                  targetActive ? context.colors.onInk : Colors.white,
             ),
             child: Text(targetActive ? 'Mở khoá' : 'Khoá tài khoản'),
           ),
@@ -691,13 +756,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             onRefresh: _loadData,
             child: orders.isEmpty
                 ? ListView(
-                    children: const [
-                      SizedBox(height: 60),
-                      EmptyState(
-                        icon: AppIcons.orders,
-                        title: 'Không có đơn hàng nào',
-                        subtitle: 'Không tìm thấy đơn hàng khớp bộ lọc.',
-                      ),
+                    children: [
+                      const SizedBox(height: 60),
+                      _ordersError != null
+                          ? EmptyState(
+                              icon: AppIcons.info,
+                              title: 'Không thể tải đơn hàng',
+                              subtitle: _ordersError!,
+                              actionLabel: 'Thử lại',
+                              onAction: _loadData,
+                            )
+                          : const EmptyState(
+                              icon: AppIcons.orders,
+                              title: 'Không có đơn hàng nào',
+                              subtitle: 'Không tìm thấy đơn hàng khớp bộ lọc.',
+                            ),
                     ],
                   )
                 : ListView.separated(
@@ -920,13 +993,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             onRefresh: _loadData,
             child: products.isEmpty
                 ? ListView(
-                    children: const [
-                      SizedBox(height: 60),
-                      EmptyState(
-                        icon: AppIcons.package,
-                        title: 'Không tìm thấy sản phẩm',
-                        subtitle: 'Thử từ khoá khác hoặc thêm sản phẩm mới.',
-                      ),
+                    children: [
+                      const SizedBox(height: 60),
+                      _productsError != null
+                          ? EmptyState(
+                              icon: AppIcons.info,
+                              title: 'Không thể tải sản phẩm',
+                              subtitle: _productsError!,
+                              actionLabel: 'Thử lại',
+                              onAction: _loadData,
+                            )
+                          : const EmptyState(
+                              icon: AppIcons.package,
+                              title: 'Không tìm thấy sản phẩm',
+                              subtitle:
+                                  'Thử từ khoá khác hoặc thêm sản phẩm mới.',
+                            ),
                     ],
                   )
                 : ListView.separated(
@@ -1210,14 +1292,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       onRefresh: _loadData,
       child: _dailyRevenue.isEmpty
           ? ListView(
-              children: const [
-                SizedBox(height: 60),
-                EmptyState(
-                  icon: AppIcons.barChart,
-                  title: 'Chưa có doanh thu hoàn thành',
-                  subtitle:
-                      'Doanh thu theo ngày sẽ hiển thị khi có đơn hàng Hoàn thành.',
-                ),
+              children: [
+                const SizedBox(height: 60),
+                _revenueError != null
+                    ? EmptyState(
+                        icon: AppIcons.info,
+                        title: 'Không thể tải báo cáo doanh thu',
+                        subtitle: _revenueError!,
+                        actionLabel: 'Thử lại',
+                        onAction: _loadData,
+                      )
+                    : const EmptyState(
+                        icon: AppIcons.barChart,
+                        title: 'Chưa có doanh thu hoàn thành',
+                        subtitle:
+                            'Doanh thu theo ngày sẽ hiển thị khi có đơn hàng Hoàn thành.',
+                      ),
               ],
             )
           : ListView.separated(
@@ -1342,14 +1432,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       onRefresh: _loadData,
       child: _reviews.isEmpty
           ? ListView(
-              children: const [
-                SizedBox(height: 60),
-                EmptyState(
-                  icon: AppIcons.star,
-                  title: 'Chưa có đánh giá nào',
-                  subtitle:
-                      'Đánh giá từ khách hàng đã mua sẽ hiển thị tại đây.',
-                ),
+              children: [
+                const SizedBox(height: 60),
+                _reviewsError != null
+                    ? EmptyState(
+                        icon: AppIcons.info,
+                        title: 'Không thể tải đánh giá',
+                        subtitle: _reviewsError!,
+                        actionLabel: 'Thử lại',
+                        onAction: _loadData,
+                      )
+                    : const EmptyState(
+                        icon: AppIcons.star,
+                        title: 'Chưa có đánh giá nào',
+                        subtitle:
+                            'Đánh giá từ khách hàng đã mua sẽ hiển thị tại đây.',
+                      ),
               ],
             )
           : ListView.separated(
@@ -1383,11 +1481,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                             const SizedBox(height: 4),
                             Row(
                               children: [
-                                Text(
-                                  '${r.displayAuthor}  •  Đơn #${r.orderId}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: colors.textSecondary,
+                                Expanded(
+                                  child: Text(
+                                    '${r.displayAuthor}  •  Đơn #${r.orderId}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: colors.textSecondary,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -1513,13 +1615,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             onRefresh: _loadData,
             child: users.isEmpty
                 ? ListView(
-                    children: const [
-                      SizedBox(height: 60),
-                      EmptyState(
-                        icon: AppIcons.user,
-                        title: 'Không tìm thấy tài khoản',
-                        subtitle: 'Chưa có tài khoản nào khớp bộ lọc hiện tại.',
-                      ),
+                    children: [
+                      const SizedBox(height: 60),
+                      _usersError != null
+                          ? EmptyState(
+                              icon: AppIcons.info,
+                              title: 'Không thể tải tài khoản',
+                              subtitle: _usersError!,
+                              actionLabel: 'Thử lại',
+                              onAction: _loadData,
+                            )
+                          : const EmptyState(
+                              icon: AppIcons.user,
+                              title: 'Không tìm thấy tài khoản',
+                              subtitle:
+                                  'Chưa có tài khoản nào khớp bộ lọc hiện tại.',
+                            ),
                     ],
                   )
                 : ListView.separated(

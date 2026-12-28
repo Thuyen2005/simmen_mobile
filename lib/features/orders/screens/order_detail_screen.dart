@@ -137,7 +137,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             } else {
                               ScaffoldMessenger.of(ctx).showSnackBar(
                                 SnackBar(
-                                  content: Text(res.message),
+                                  content: Text(
+                                    res.message,
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
                                   backgroundColor: AppColors.saleRed,
                                 ),
                               );
@@ -194,7 +197,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.saleRed),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.saleRed,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Huỷ đơn'),
           ),
         ],
@@ -223,7 +229,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result.message),
+          content: Text(
+            result.message,
+            style: const TextStyle(color: Colors.white),
+          ),
           backgroundColor: AppColors.saleRed,
         ),
       );

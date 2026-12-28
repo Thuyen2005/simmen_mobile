@@ -245,7 +245,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result.message),
+          content: Text(
+            result.message,
+            style: const TextStyle(color: Colors.white),
+          ),
           backgroundColor: AppColors.saleRed,
         ),
       );

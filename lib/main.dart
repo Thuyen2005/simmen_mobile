@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:simmen_mobile/core/theme/app_theme.dart';
 import 'package:simmen_mobile/core/theme/theme_controller.dart';
+import 'package:simmen_mobile/features/auth/data/auth_repository.dart';
 import 'package:simmen_mobile/features/auth/services/auth_session.dart';
 import 'package:simmen_mobile/features/cart/services/cart_controller.dart';
 import 'package:simmen_mobile/features/splash/screens/splash_screen.dart';
@@ -14,6 +16,9 @@ Future<void> main() async {
     CartController.instance.init(),
     WishlistController.instance.init(),
   ]);
+  if (AuthSession.instance.isLoggedIn) {
+    unawaited(AuthRepository.refreshCurrentUser());
+  }
   runApp(const SimmenApp());
 }
 

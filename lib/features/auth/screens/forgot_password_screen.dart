@@ -37,7 +37,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(result.message),
+        content: Text(
+          result.message,
+          style: TextStyle(
+            color: result.success ? context.colors.onInk : Colors.white,
+          ),
+        ),
         backgroundColor:
             result.success ? context.colors.ink : AppColors.saleRed,
       ),

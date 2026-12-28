@@ -476,10 +476,12 @@ ALTER TABLE public.user_wishlists ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_cart_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.product_reviews ENABLE ROW LEVEL SECURITY;
 
--- Đảm bảo Views chạy theo quyền của người gọi (security_invoker = true) để kế thừa RLS
+-- Đảm bảo các view đơn hàng & doanh thu chạy theo quyền người gọi (kế thừa RLS)
+-- Riêng view_product_reviews chỉ lộ tên hiển thị (full_name/username), KHÔNG lộ email/SĐT,
+-- nên giữ security_invoker = false để khách (anon) & người mua khác xem được đánh giá công khai
 ALTER VIEW public.view_order_details SET (security_invoker = true);
 ALTER VIEW public.view_daily_revenue SET (security_invoker = true);
-ALTER VIEW public.view_product_reviews SET (security_invoker = true);
+ALTER VIEW public.view_product_reviews SET (security_invoker = false);
 
 -- 8.1. categories: Công khai đọc, chỉ Admin được sửa
 DROP POLICY IF EXISTS "Categories public read" ON public.categories;
@@ -609,7 +611,7 @@ REVOKE ALL ON public.user_wishlists FROM anon;
 REVOKE ALL ON public.user_cart_items FROM anon;
 
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
-GRANT SELECT ON public.categories, public.products, public.product_reviews, public.view_product_reviews TO anon;
+GRANT SELECT ON public.categories, public.products, public.product_reviews, public.view_product_reviews TO anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 

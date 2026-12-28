@@ -16,6 +16,7 @@ import 'package:simmen_mobile/core/widgets/app_image.dart';
 import 'package:simmen_mobile/core/widgets/simmen_logo.dart';
 import 'package:simmen_mobile/features/admin/data/admin_repository.dart';
 import 'package:simmen_mobile/features/admin/screens/admin_dashboard_screen.dart';
+import 'package:simmen_mobile/features/admin/widgets/admin_product_form_sheet.dart';
 import 'package:simmen_mobile/features/auth/data/auth_repository.dart';
 import 'package:simmen_mobile/features/auth/models/user_model.dart';
 import 'package:simmen_mobile/features/auth/screens/login_screen.dart';
@@ -23,6 +24,7 @@ import 'package:simmen_mobile/features/auth/services/auth_session.dart';
 import 'package:simmen_mobile/features/cart/services/cart_controller.dart';
 import 'package:simmen_mobile/features/catalog/data/catalog_repository.dart';
 import 'package:simmen_mobile/features/catalog/data/review_repository.dart';
+import 'package:simmen_mobile/features/catalog/models/category.dart';
 import 'package:simmen_mobile/features/catalog/models/product.dart';
 import 'package:simmen_mobile/features/catalog/models/product_review.dart';
 import 'package:simmen_mobile/features/catalog/widgets/product_card.dart';
@@ -846,6 +848,83 @@ void main() {
       final delRevRes = await AdminRepository.deleteReview(12);
       expect(delRevRes.success, isTrue);
     });
+
+    test('CatalogRepository.catalogRevision tăng khi làm mới & AdminRepository tách lỗi độc lập', () async {
+      final beforeRev = CatalogRepository.catalogRevision.value;
+      CatalogRepository.invalidateProductsCache();
+      CatalogRepository.invalidateCategoriesCache();
+      expect(CatalogRepository.catalogRevision.value, beforeRev + 2);
+
+      DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/view_order_details') {
+          return _jsonResponse({'message': 'Lỗi tải đơn'}, statusCode: 500);
+        }
+        if (options.path == '/products') {
+          return _jsonResponse([]);
+        }
+        return _jsonResponse([]);
+      });
+
+      await AdminRepository.getAllOrders();
+      await AdminRepository.getAllProducts();
+      expect(AdminRepository.ordersError, isNotNull);
+      expect(AdminRepository.productsError, isNull);
+    });
+
+    test('AuthRepository.refreshCurrentUser cập nhật role và đăng xuất nếu bị khoá', () async {
+      await AuthSession.instance.saveSession(
+        const UserModel(
+          userId: 2,
+          authUid: 'uid-2',
+          username: 'thuyen',
+          fullName: 'Hoàng Thuyên',
+          role: 0,
+          active: true,
+        ),
+        accessToken: 'jwt-valid',
+        refreshToken: 'ref-valid',
+        expiresIn: 3600,
+        syncRemote: false,
+      );
+
+      DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/users') {
+          return _jsonResponse([
+            {
+              'user_id': 2,
+              'auth_uid': 'uid-2',
+              'username': 'thuyen',
+              'full_name': 'Hoàng Thuyên',
+              'role': 1,
+              'active': true,
+            }
+          ]);
+        }
+        return _jsonResponse([]);
+      });
+
+      await AuthRepository.refreshCurrentUser();
+      expect(AuthSession.instance.user?.isAdmin, isTrue);
+
+      DioClient.dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        if (options.path == '/users') {
+          return _jsonResponse([
+            {
+              'user_id': 2,
+              'auth_uid': 'uid-2',
+              'username': 'thuyen',
+              'full_name': 'Hoàng Thuyên',
+              'role': 1,
+              'active': false,
+            }
+          ]);
+        }
+        return _jsonResponse([]);
+      });
+
+      await AuthRepository.refreshCurrentUser();
+      expect(AuthSession.instance.isLoggedIn, isFalse);
+    });
   });
 
   group('Widget tests', () {
@@ -1243,6 +1322,49 @@ void main() {
         final boxRight = tester.getRect(ratios.at(1));
         expect(boxLeft.height, closeTo(boxRight.height, 0.1));
         expect(boxLeft.bottom, closeTo(boxRight.bottom, 0.1));
+      },
+    );
+
+    testWidgets(
+      'AdminProductFormSheet hiển thị lỗi inline ngay trong sheet khi giá gốc < giá bán',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: AdminProductFormSheet(
+                categories: const [
+                  Category(
+                    categoryId: 1,
+                    categoryName: 'Áo Polo Nam',
+                    groupType: 'TOPS',
+                  ),
+                ],
+                product: const Product(
+                  productId: 1,
+                  productName: 'SMN 001 Polo',
+                  price: 500000,
+                  originalPrice: 300000,
+                  stock: 10,
+                  sizeList: 'M,L',
+                  image: 'https://example.com/a.jpg',
+                  categoryId: 1,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final saveBtn = find.widgetWithText(ElevatedButton, 'LƯU THAY ĐỔI');
+        await tester.ensureVisible(saveBtn);
+        await tester.tap(saveBtn);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Giá gốc phải lớn hơn hoặc bằng giá bán.'),
+          findsOneWidget,
+        );
       },
     );
   });

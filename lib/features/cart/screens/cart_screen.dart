@@ -239,7 +239,12 @@ class CartScreen extends StatelessWidget {
                                           ScaffoldMessenger.of(context)
                                               .showSnackBar(
                                             SnackBar(
-                                              content: Text(err),
+                                              content: Text(
+                                                err,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                ),
+                                              ),
                                               backgroundColor: AppColors.saleRed,
                                             ),
                                           );

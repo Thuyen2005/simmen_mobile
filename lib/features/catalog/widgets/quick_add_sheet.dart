@@ -44,7 +44,10 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     );
     if (err != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(err), backgroundColor: AppColors.saleRed),
+        SnackBar(
+          content: Text(err, style: const TextStyle(color: Colors.white)),
+          backgroundColor: AppColors.saleRed,
+        ),
       );
       return;
     }

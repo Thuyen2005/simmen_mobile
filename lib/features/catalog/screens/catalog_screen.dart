@@ -61,17 +61,23 @@ class _CatalogScreenState extends State<CatalogScreen> {
     _onlyNew = widget.initialOnlyNew;
     _onlySale = widget.initialOnlySale;
     OrderRepository.ordersRevision.addListener(_onOrdersChanged);
+    CatalogRepository.catalogRevision.addListener(_onCatalogChanged);
     _loadData();
   }
 
   @override
   void dispose() {
     OrderRepository.ordersRevision.removeListener(_onOrdersChanged);
+    CatalogRepository.catalogRevision.removeListener(_onCatalogChanged);
     super.dispose();
   }
 
   void _onOrdersChanged() {
-    CatalogRepository.invalidateProductsCache();
+    CatalogRepository.invalidateProductsCache(notify: false);
+    _loadData(forceRefresh: true);
+  }
+
+  void _onCatalogChanged() {
     _loadData(forceRefresh: true);
   }
 

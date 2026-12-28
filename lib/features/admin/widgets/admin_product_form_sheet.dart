@@ -49,6 +49,8 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
   Uint8List? _pickedBytes;
   bool _uploadingImage = false;
   bool _saving = false;
+  String? _errorMessage;
+  String? _uploadStatusMessage;
 
   bool get _isEditing => widget.product != null;
 
@@ -106,6 +108,7 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
       .split(',')
       .map((s) => s.trim())
       .where((s) => s.isNotEmpty)
+      .toSet()
       .toList();
 
   void _onSizeListChanged() {
@@ -181,6 +184,8 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
       setState(() {
         _pickedBytes = bytes;
         _uploadingImage = true;
+        _errorMessage = null;
+        _uploadStatusMessage = null;
       });
 
       final uploadRes = await StorageService.uploadProductImage(
@@ -195,40 +200,35 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
       if (uploadRes.success && uploadRes.data != null) {
         setState(() {
           _imageCtrl.text = uploadRes.data!;
+          _uploadStatusMessage = 'Đã tải ảnh lên Supabase Storage!';
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Đã tải ảnh lên Supabase Storage!'),
-            backgroundColor: context.colors.ink,
-          ),
-        );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(uploadRes.message),
-            backgroundColor: AppColors.saleRed,
-          ),
-        );
+        setState(() {
+          _errorMessage = uploadRes.message;
+        });
       }
     } catch (_) {
       if (!mounted) return;
-      setState(() => _uploadingImage = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Không thể mở thư viện ảnh trên thiết bị.'),
-          backgroundColor: AppColors.saleRed,
-        ),
-      );
+      setState(() {
+        _uploadingImage = false;
+        _errorMessage = 'Không thể mở thư viện ảnh trên thiết bị.';
+      });
     }
   }
 
   Future<void> _submit() async {
     if (_uploadingImage) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vui lòng chờ tải ảnh lên hoàn tất.')),
-      );
+      setState(() => _errorMessage = 'Vui lòng chờ tải ảnh lên hoàn tất.');
       return;
     }
+    if (widget.categories.isEmpty) {
+      setState(() {
+        _errorMessage =
+            'Chưa có danh mục sản phẩm. Vui lòng tạo danh mục trước khi thêm sản phẩm.';
+      });
+      return;
+    }
+    setState(() => _errorMessage = null);
     if (!_formKey.currentState!.validate()) return;
 
     final price = int.tryParse(_priceCtrl.text.trim()) ?? 0;
@@ -250,12 +250,9 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
         .toList();
 
     if (originalPrice != null && originalPrice < price) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Giá gốc phải lớn hơn hoặc bằng giá bán.'),
-          backgroundColor: AppColors.saleRed,
-        ),
-      );
+      setState(() {
+        _errorMessage = 'Giá gốc phải lớn hơn hoặc bằng giá bán.';
+      });
       return;
     }
 
@@ -284,9 +281,10 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
     if (res.success) {
       final oldImage = widget.product?.image.trim() ?? '';
       final newImage = _imageCtrl.text.trim();
-      // Dọn ảnh cũ trên Storage nếu là ảnh Admin từng upload và đã được thay mới
+      // Dọn ảnh cũ trên Storage nếu là ảnh Admin từng upload, đã thay mới và không nằm trong ảnh phụ
       if (oldImage.isNotEmpty &&
           oldImage != newImage &&
+          !extraImages.contains(oldImage) &&
           oldImage.startsWith(SupabaseConfig.storageBaseUrl) &&
           RegExp(r'/smn_\d{10,}\.\w+$').hasMatch(oldImage)) {
         await StorageService.deleteProductImage(oldImage);
@@ -294,12 +292,7 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
       if (!mounted) return;
       Navigator.pop(context, res.data);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(res.message),
-          backgroundColor: AppColors.saleRed,
-        ),
-      );
+      setState(() => _errorMessage = res.message);
     }
   }
 
@@ -422,10 +415,16 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Ảnh tải lên sẽ tự động lưu vào bucket "products" trên Supabase Storage.',
+                          _uploadStatusMessage ??
+                              'Ảnh tải lên sẽ tự động lưu vào bucket "products" trên Supabase Storage.',
                           style: TextStyle(
                             fontSize: 11,
-                            color: colors.textSecondary,
+                            color: _uploadStatusMessage != null
+                                ? AppColors.successGreen
+                                : colors.textSecondary,
+                            fontWeight: _uploadStatusMessage != null
+                                ? FontWeight.w600
+                                : FontWeight.w400,
                             height: 1.35,
                           ),
                         ),
@@ -440,7 +439,11 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                 controller: _imageCtrl,
                 validator: (v) =>
                     AppValidators.requiredField(v, 'đường dẫn ảnh sản phẩm'),
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) => setState(() {
+                  _pickedBytes = null;
+                  _uploadStatusMessage = null;
+                  _errorMessage = null;
+                }),
                 decoration: const InputDecoration(
                   labelText: 'URL ảnh chính (Supabase Storage) *',
                   hintText: 'https://.../products/smn_01.jpg',
@@ -619,7 +622,44 @@ class _AdminProductFormSheetState extends State<AdminProductFormSheet> {
                 onChanged: (v) => setState(() => _active = v),
               ),
               const Divider(height: 1),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
+              if (_errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.saleRed.withValues(alpha: 0.08),
+                    border: Border.all(
+                      color: AppColors.saleRed.withValues(alpha: 0.45),
+                    ),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        AppIcons.info,
+                        size: 16,
+                        color: AppColors.saleRed,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.saleRed,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
 
               SizedBox(
                 height: 48,

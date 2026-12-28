@@ -58,6 +58,11 @@ class AdminRepository {
   AdminRepository._();
 
   static String? lastError;
+  static String? ordersError;
+  static String? productsError;
+  static String? usersError;
+  static String? revenueError;
+  static String? reviewsError;
 
   static AdminSummary computeSummary(
     List<OrderModel> orders,
@@ -86,7 +91,7 @@ class AdminRepository {
   }
 
   static Future<List<OrderModel>> getAllOrders() async {
-    lastError = null;
+    ordersError = null;
     try {
       final res = await DioClient.dio.get(
         '/view_order_details',
@@ -95,10 +100,12 @@ class AdminRepository {
       if (res.statusCode == 200 && res.data is List) {
         return OrderModel.groupFromViewRows(res.data as List);
       }
-      lastError = 'Không thể tải danh sách đơn hàng.';
+      ordersError = 'Không thể tải danh sách đơn hàng.';
+      lastError = ordersError;
       return [];
     } catch (e) {
-      lastError = DioClient.extractError(e);
+      ordersError = DioClient.extractError(e);
+      lastError = ordersError;
       return [];
     }
   }
@@ -148,7 +155,7 @@ class AdminRepository {
   }
 
   static Future<List<Product>> getAllProducts() async {
-    lastError = null;
+    productsError = null;
     try {
       final res = await DioClient.dio.get(
         '/products',
@@ -162,10 +169,12 @@ class AdminRepository {
             .map((e) => Product.fromJson(e as Map<String, dynamic>))
             .toList();
       }
-      lastError = 'Không thể tải danh sách sản phẩm.';
+      productsError = 'Không thể tải danh sách sản phẩm.';
+      lastError = productsError;
       return [];
     } catch (e) {
-      lastError = DioClient.extractError(e);
+      productsError = DioClient.extractError(e);
+      lastError = productsError;
       return [];
     }
   }
@@ -276,7 +285,7 @@ class AdminRepository {
   }
 
   static Future<List<UserModel>> getAllUsers() async {
-    lastError = null;
+    usersError = null;
     try {
       final res = await DioClient.dio.get(
         '/users',
@@ -291,10 +300,12 @@ class AdminRepository {
             .map((e) => UserModel.fromJson(e as Map<String, dynamic>))
             .toList();
       }
-      lastError = 'Không thể tải danh sách tài khoản.';
+      usersError = 'Không thể tải danh sách tài khoản.';
+      lastError = usersError;
       return [];
     } catch (e) {
-      lastError = DioClient.extractError(e);
+      usersError = DioClient.extractError(e);
+      lastError = usersError;
       return [];
     }
   }
@@ -452,6 +463,7 @@ class AdminRepository {
 
   /// Doanh thu theo ngày từ view_daily_revenue (đơn hoàn thành)
   static Future<List<DailyRevenueItem>> getDailyRevenue({int limit = 14}) async {
+    revenueError = null;
     try {
       final res = await DioClient.dio.get(
         '/view_daily_revenue',
@@ -467,14 +479,18 @@ class AdminRepository {
                 ))
             .toList();
       }
+      revenueError = 'Không thể tải báo cáo doanh thu.';
+      lastError = revenueError;
     } catch (e) {
-      lastError = DioClient.extractError(e);
+      revenueError = DioClient.extractError(e);
+      lastError = revenueError;
     }
     return const [];
   }
 
   /// Danh sách đánh giá sản phẩm mới nhất để Admin kiểm duyệt
   static Future<List<ProductReview>> getAllReviews({int limit = 100}) async {
+    reviewsError = null;
     try {
       final res = await DioClient.dio.get(
         '/view_product_reviews',
@@ -490,8 +506,11 @@ class AdminRepository {
                 ))
             .toList();
       }
+      reviewsError = 'Không thể tải danh sách đánh giá.';
+      lastError = reviewsError;
     } catch (e) {
-      lastError = DioClient.extractError(e);
+      reviewsError = DioClient.extractError(e);
+      lastError = reviewsError;
     }
     return const [];
   }

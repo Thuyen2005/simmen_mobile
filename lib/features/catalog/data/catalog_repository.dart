@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:simmen_mobile/core/network/dio_client.dart';
 import 'package:simmen_mobile/features/catalog/models/category.dart';
 import 'package:simmen_mobile/features/catalog/models/product.dart';
@@ -9,15 +10,18 @@ class CatalogRepository {
   static List<Category>? _cachedCategories;
   static List<Product>? _cachedAllProducts;
   static String? lastError;
+  static final ValueNotifier<int> catalogRevision = ValueNotifier<int>(0);
 
   /// Xóa cache khi có thay đổi tồn kho (đặt/hủy đơn hoặc người dùng kéo làm mới)
-  static void invalidateProductsCache() {
+  static void invalidateProductsCache({bool notify = true}) {
     _cachedAllProducts = null;
+    if (notify) catalogRevision.value++;
   }
 
   /// Xóa cache danh mục khi Admin thêm/sửa/xoá danh mục
-  static void invalidateCategoriesCache() {
+  static void invalidateCategoriesCache({bool notify = true}) {
     _cachedCategories = null;
+    if (notify) catalogRevision.value++;
   }
 
   static Future<List<Category>> getCategories({bool forceRefresh = false}) async {

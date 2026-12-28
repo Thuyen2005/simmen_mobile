@@ -64,7 +64,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result.message),
+          content: Text(
+            result.message,
+            style: const TextStyle(color: Colors.white),
+          ),
           backgroundColor: AppColors.saleRed,
         ),
       );

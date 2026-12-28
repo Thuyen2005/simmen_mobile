@@ -64,7 +64,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.saleRed),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.saleRed,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Huỷ đơn'),
           ),
         ],
@@ -79,7 +82,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(result.message),
+        content: Text(
+          result.message,
+          style: TextStyle(
+            color: result.success ? context.colors.onInk : Colors.white,
+          ),
+        ),
         backgroundColor:
             result.success ? context.colors.ink : AppColors.saleRed,
       ),

@@ -896,7 +896,10 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(res.message),
+          content: Text(
+            res.message,
+            style: const TextStyle(color: Colors.white),
+          ),
           backgroundColor: AppColors.saleRed,
         ),
       );
@@ -1005,7 +1008,10 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(res.message),
+          content: Text(
+            res.message,
+            style: const TextStyle(color: Colors.white),
+          ),
           backgroundColor: AppColors.saleRed,
         ),
       );

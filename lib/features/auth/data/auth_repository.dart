@@ -332,6 +332,39 @@ class AuthRepository {
     }
   }
 
+  /// Đồng bộ lại hồ sơ mới nhất (role, active, địa chỉ...) từ DB cho phiên đang đăng nhập
+  static Future<void> refreshCurrentUser() async {
+    final current = AuthSession.instance.user;
+    final token = AuthSession.instance.accessToken;
+    final authUid = current?.authUid;
+    if (current == null ||
+        token == null ||
+        token.isEmpty ||
+        authUid == null ||
+        authUid.isEmpty) {
+      return;
+    }
+
+    try {
+      final fresh = await _fetchProfileByAuthUid(authUid);
+      if (fresh == null || !fresh.active) {
+        await AuthSession.instance.logout();
+        return;
+      }
+      final changed = fresh.role != current.role ||
+          fresh.active != current.active ||
+          fresh.fullName != current.fullName ||
+          fresh.phone != current.phone ||
+          fresh.address != current.address ||
+          fresh.email != current.email;
+      if (changed) {
+        await AuthSession.instance.saveSession(fresh, syncRemote: false);
+      }
+    } catch (_) {
+      // Bỏ qua nếu thiết bị đang ngoại tuyến
+    }
+  }
+
   static Future<void> logout() async {
     final token = AuthSession.instance.accessToken;
     if (token != null && token.isNotEmpty) {

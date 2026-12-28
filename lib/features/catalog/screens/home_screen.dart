@@ -41,12 +41,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     OrderRepository.ordersRevision.addListener(_onOrdersChanged);
+    CatalogRepository.catalogRevision.addListener(_onOrdersChanged);
     _loadHomeData();
   }
 
   @override
   void dispose() {
     OrderRepository.ordersRevision.removeListener(_onOrdersChanged);
+    CatalogRepository.catalogRevision.removeListener(_onOrdersChanged);
     super.dispose();
   }
 
@@ -155,6 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 12),
                   CategoryStrip(
                     categories: _categories,
+                    products: _allProducts,
                     onSelect: (cat) => _openCatalog(
                       title: cat.categoryName.toUpperCase(),
                       categoryId: cat.categoryId,
